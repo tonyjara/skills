@@ -1,6 +1,6 @@
 ---
 name: build-in-public
-description: Build-in-public digest for a solo builder's personal brand. Mines what was shipped in a window (today, yesterday, the last few days, the week) from kururu's cards, git commits across the project folders and the reports and research notes; optionally only the projects the owner names; picks the 5 to 8 nuggets a builder audience would care about, spread across every project worked on; drops or anonymizes anything about clients, other people, production data or security; drafts an X post or thread, Bluesky, LinkedIn and a YouTube idea for each; files them as unscheduled Platypost drafts on the owner's personal asset; and replies with a numbered, phone-sized list the owner can act on ("schedule 2 and 4", "rewrite 3"). Use it whenever the owner says "post ideas from today", "from this week", "what can I post", "build in public", "content from what we shipped", "anything worth tweeting", "post ideas from Pasapy and Tile Bandit this week", or asks for a digest of the day's work for social media, and for the follow-ups on a list it produced.
+description: Build-in-public digest for a solo builder's personal brand. Mines what was shipped in a window (today, yesterday, the last few days, the week) from kururu's cards, git commits across the project folders and the reports and research notes; optionally only the projects the owner names; picks the 5 to 8 nuggets a builder audience would care about, spread across every project worked on; drops or anonymizes anything about clients, other people, production data or security; drafts an X post or thread, Bluesky, LinkedIn and a YouTube idea for each; files them as unscheduled Platypost drafts on the owner's personal asset; and replies with a numbered, phone-sized list the owner can act on ("schedule 2 and 4", "rewrite 3"). Use it whenever the owner says "post ideas from today", "from this week", "what can I post", "build in public", "content from what we shipped", "anything worth tweeting", "post ideas from Pasapy and Tile Bandit this week", or asks for a digest of the day's work for social media, and for the follow-ups on a list it produced. Also the daily run (kururu's 08:00 automation, or "daily build in public", "today's HN picks"): yesterday's post ideas plus 5 to 8 current Hacker News stories that fit the owner's profile, each with two suggested comments in his voice, in one dated file; it never posts to HN.
 ---
 
 # Build in public
@@ -33,6 +33,9 @@ The owner's own settings live outside this skill, in
 | `config.md` | the Platypost asset, project roots, docs folders, and which projects are own, private or unknown |
 | `offered.jsonl` | one line per idea ever offered, so a run never repeats one |
 | `runs/<YYYY-MM-DD>[-n].md` | each run's list and full drafts, with Platypost post ids |
+| `hn-offered.jsonl` | one line per Hacker News story ever picked, so the daily run never repeats one |
+
+The daily run's file goes to `~/Documents/Kururu/reports/daily-bip/<YYYY-MM-DD>.md`.
 
 Read `config.md` first. If it is missing, ask for the asset and the client
 names before drafting anything, and write it from
@@ -139,6 +142,43 @@ Say "schedule 2 and 4", "rewrite 3 shorter", or "drop 5".
 Each line: the hook in under about 60 characters, then the formats drafted.
 No links, no ids, no paragraphs. The run file has the full text if asked.
 
+## The daily run
+
+Kururu's automation "Daily build in public" starts this every day at 08:00
+(America/Asuncion), unattended; the owner can also ask for it. Nobody is
+watching, so never stop to ask: anything that would need a question (an
+unknown project, a borderline nugget) is held, with why.
+
+1. **Post ideas for yesterday:** the run above with `--window yesterday`,
+   filed in Platypost as drafts, the run file and `offered.jsonl` written as
+   usual. Skip what was offered; a thin day gives fewer ideas, an empty day
+   none (say "nothing new shipped yesterday" and file nothing).
+2. **Hacker News picks:** 5 to 8 stories with two suggested comments each, by
+   [references/hacker-news.md](references/hacker-news.md). Never post to HN.
+3. **The file:** `~/Documents/Kururu/reports/daily-bip/<today>.md`, made for a
+   phone:
+
+   ```
+   # Daily build in public, 2026-11-26
+
+   ## Post ideas from 2026-11-25 (3)
+   In Platypost › Tony Jara as drafts "BIP 11-26 #n". Full text: build-in-public/runs/2026-11-26.md
+   1. <hook> · X, Bsky, LI
+   …
+   Held: <what> (<why>); …
+
+   ## Hacker News (6)
+   ### 1. <title>
+   …  (the shape in references/hacker-news.md)
+   ```
+
+   Then append the picks to `hn-offered.jsonl`.
+4. **The last message** is what Kuru passes on to the phone, so make it the
+   list: the post-idea lines, then one line per HN pick (title, points), then
+   the file's path. No comments' text in it; they are in the file.
+
+Never publish, approve or schedule anything in this run.
+
 ## Follow-ups
 
 Find the run by date (the latest run unless the owner names one) and the post
@@ -155,5 +195,8 @@ by its number in the run file.
 - **"more like 2"**: look again in the same window for that kind of nugget.
 - **"more from Tile Bandit"**: run again on the same window with
   `--project`, skipping what was offered.
+- **"HN 2"** or **"more on the Ubuntu one"**: from the latest daily file,
+  read that story again with `hn.py --item` and offer two fresh comments.
+  Posting is the owner's, by hand.
 - **"post 3 now"** or **"approve 3"**: refuse kindly and say how to do it in
   Platypost; this skill never publishes or approves.

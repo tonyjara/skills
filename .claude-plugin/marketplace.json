@@ -50,7 +50,7 @@
     {
       "name": "build-in-public",
       "source": "./plugins/build-in-public",
-      "description": "Build-in-public digest: what was shipped in a day or a week (kururu cards, commits, reports) turned into ranked post ideas, filtered for clients, people and security, drafted for X, Bluesky, LinkedIn and YouTube, and filed as unscheduled Platypost drafts with a phone-sized list."
+      "description": "Build-in-public digest: what was shipped in a day or a week (kururu cards, commits, reports) turned into ranked post ideas, filtered for clients, people and security, drafted for X, Bluesky, LinkedIn and YouTube, and filed as unscheduled Platypost drafts with a phone-sized list; a daily run adds Hacker News picks with suggested comments."
     }
   ]
 }
