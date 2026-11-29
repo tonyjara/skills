@@ -252,6 +252,20 @@ projects:
     push_policy: skip
     push_notes: Third-party clone with local edits, Next 14.1.4. Do not run or expose it.
 
+  - name: emyth-planner
+    path: ~/Desktop/Nyto/emyth-planner
+    repo: https://github.com/nytojara/emyth-planner.git
+    gh_account: nytojara
+    branch: main
+    push_policy: direct
+    push_notes: "A push does not deploy: `pnpm deploy:vps` from the Mac builds on the VPS and swaps the Swarm service (local image, so Dokploy's Deploy fails at the pull; docs/deploy.md). Migrations run at start, additive only. Live since 2026-11-29 at planner.tonyjara.com; the Mac's launchd service (com.nyto.emyth-planner) is stopped and disabled, waiting for the owner's go to remove it."
+    release_age: missing
+    stack: {pm: "pnpm@12.16.1 (`npm install -g` in the Dockerfile)", lockfiles: [pnpm-lock.yaml]}
+    key_deps: {react: 19.3.1, vite: 8.4.0, better-auth: 1.7.28, pg: 8.23.1, nodemailer: 10.5.0, typescript: 7.0.2}
+    node: {engines: ">=24", docker: "node:24.18.0-slim (Dockerfile)"}
+    deploy: {target: dokploy, services: [emyth-planner-fvwf7k], url: "https://planner.tonyjara.com", health: "https://planner.tonyjara.com/healthz", trigger: "pnpm deploy:vps by hand"}
+    checks: {typecheck: pnpm typecheck, build: pnpm build, dev: pnpm dev}
+
 hosts:
 
   - name: nytojara-vps
