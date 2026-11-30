@@ -15,7 +15,7 @@ only the checkout.
 
 | File | What it is |
 |---|---|
-| `inventory.yaml` | Every project and host: path, repo, gh account, push rules, stack, Node pins, deploy target, health URL, checks |
+| the inventory | Every project and host: path, repo, gh account, push rules, stack, Node pins, deploy target, health URL, checks. **Not in this repository**: see "The inventory" below. `inventory.example.yaml` here is its shape |
 | `briefs/<date>.md` | That Sunday's advisories and what they mean for us. Read the newest one first |
 | `hosts.md` | The VPS and any future server: inventory, OS and Docker updates, what needs the user's OK |
 | `mac.md` | Homebrew, global npm tools, Node, the CLIs |
@@ -26,11 +26,26 @@ only the checkout.
 | `scripts/newest.mjs` | Newest version of each package in its own major, and the newest one past the 48-hour release age |
 | `scripts/ioc-fetch.sh` | Builds an IOC list from GitHub's npm malware advisories since a date, plus named GHSAs |
 
+## The inventory
+
+The inventory names your projects, repositories, accounts, hosts and deploy targets, so it is
+yours and private. It lives outside this repository, as `inventory.yaml`:
+
+- with kururu, in the `facts/` folder of your personal layer (your rules file says where that
+  folder is);
+- otherwise in `~/.config/security-sunday/`.
+
+No file yet: copy `inventory.example.yaml` there and fill it in from the repositories and
+hosts themselves, asking the user for what cannot be read. Wherever these files say
+`inventory.yaml`, that private file is meant. Never commit it, and never copy a host's name or
+address from it into this repository.
+
 ## Who does what
 
 - **The coordinator** (the first card of the Sunday) writes the brief (below), runs `mac.md`,
   `hosts.md` and `crawlers.md`, starts one agent per project in `inventory.yaml`, then merges their reports
-  into the Sunday summary, applies their inventory changes and commits this repo.
+  into the Sunday summary, applies their inventory changes to the inventory file, and commits
+  this repo only when the skill itself changed.
 - **A project agent** runs "Updating one project" for exactly one project and reports back.
   It does not edit this skill or the inventory: it puts those changes in its report.
   Its card says: *"Security Sunday <date>: run the security-sunday skill for <project>."*

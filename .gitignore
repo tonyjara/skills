@@ -1,0 +1,3 @@
+# The Security Sunday inventory is private: it names projects, accounts and hosts.
+# It lives outside this repository (plugins/security-sunday/skills/security-sunday/SKILL.md).
+plugins/security-sunday/skills/security-sunday/inventory.yaml

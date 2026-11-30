@@ -1,0 +1,87 @@
+# The shape of the Security Sunday inventory. Every value here is made up.
+#
+# The real file is yours and private: it names your projects, accounts and hosts, and it is
+# never committed to this repository (SKILL.md, "The inventory"). The coordinator updates it
+# after every run from the reports' "Inventory changes". null = unknown, never a guess.
+#
+# push_policy:
+#   direct   push the default branch (it may deploy production: see deploy.trigger)
+#   pr-only  branch security-sunday/<date>, push, gh pr create
+#   ask      commit only if the project allows git; ask the user before pushing
+#   skip     not patched on a Sunday (stale, third-party, superseded); listed in the report
+#
+# gh_account: the account for `GH_TOKEN=$(gh auth token -u <account>)` on gh calls and on
+# pushes to https:// remotes. git@ remotes push with the machine's SSH key.
+#
+# key_deps are what was installed when last checked; the project's lockfile is the truth.
+#
+# release_age: every project refuses package versions younger than two days, permanently
+# (SKILL.md, step 4). Per project: set = in the repo, missing = add it this Sunday,
+# n/a = no package manager with dependencies.
+release_age:
+  minutes: 2880
+  pnpm: "pnpm-workspace.yaml: minimumReleaseAge: 2880"
+  npm: ".npmrc: min-release-age=2"
+  bun: "bunfig.toml: [install] minimumReleaseAge = 172800"
+  yarn: ".yarnrc.yml: npmMinimalAgeGate: 2880"
+
+updated: 2026-01-01
+
+projects:
+
+  - name: acme-shop
+    path: ~/code/acme-shop
+    repo: https://github.com/acme/acme-shop.git
+    gh_account: acme
+    branch: main
+    push_policy: direct
+    push_notes: "Every push to main builds an image and deploys it. Rollback is to the previous image."
+    release_age: set
+    stack: {pm: pnpm@11.0.0, lockfiles: [pnpm-lock.yaml]}
+    key_deps: {next: 16.0.0, react: 19.0.0}
+    node: {engines: ">=22", docker: "node:24-slim", ci: "24 (ci.yml)"}
+    deploy: {target: dokploy, services: [acme-shop-web], url: "https://shop.example.com", health: "https://shop.example.com/api/health"}
+    checks: {typecheck: pnpm typecheck, lint: pnpm lint, test: pnpm test, build: pnpm build, dev: pnpm dev}
+
+  - name: acme-landing
+    path: ~/code/acme-landing
+    repo: https://github.com/acme-labs/landing.git
+    gh_account: acme-labs
+    branch: main
+    push_policy: pr-only
+    release_age: missing
+    stack: {pm: bun@1.3.0, lockfiles: [bun.lock]}
+    key_deps: {astro: 6.0.0}
+    node: {engines: null, vercel: "24.x project setting"}
+    deploy: {target: vercel, url: "https://www.example.com", health: "https://www.example.com/", vercel_cli: "vercel -Q ~/.config/vercel-labs --scope acme-labs"}
+    checks: {typecheck: bun run typecheck, lint: null, test: null, build: bun run build, dev: bun run dev}
+
+hosts:
+
+  - name: devbox
+    aka: the VPS
+    ssh: devbox   # tailnet 100.64.0.1; public 203.0.113.10 with port 22 closed at the provider
+    ops_folder: ~/code/devbox-ops   # its CLAUDE.md wins over hosts.md
+    fallback_access: the provider's browser terminal
+    os: Ubuntu 24.04 LTS, kernel 6.8.0-100-generic
+    unattended_upgrades: "on, Ubuntu security origins, no automatic reboot"
+    held: []
+    must_stay_up: [acme-shop-web, acme-shop-db]
+    quiet_window_avoid: "03:00-04:00 UTC (backups)"
+    runs: [postgres, a reverse proxy, acme-shop web]
+    versions:   # as of the last run
+      docker: 29.0.0
+      openssh: 9.6p1
+      postgres: 18.0
+
+mac:
+  os: macOS 27.0
+  node: {version: 24.0.0, installed_by: null}
+  package_managers: {pnpm: 12.0.0, npm: 12.0.0, bun: 1.3.0}
+  infra_tools: {}
+
+# Adding a project: copy an entry above, fill every key from the repo (lockfiles, packageManager,
+# .nvmrc / engines / Dockerfile / CI Node versions, deploy target and health URL, the check
+# commands, the push rule from CLAUDE.md / AGENTS.md / CONTRIBUTING.md), and set gh_account from
+# who can push (`GH_TOKEN=$(gh auth token -u <acct>) gh repo view <repo> --json viewerPermission`).
+# Adding a host: see the end of hosts.md.
