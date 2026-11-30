@@ -1,6 +1,6 @@
 ---
 name: expo-ios-agents
-description: Expo / React Native iOS work when several coding agents share one Mac. A lane queue (ios-q) instead of one global lock - build (1), boot (1, at most 3 simulators booted), maestro (2, one per simulator), heavy (1), device (1) - with waiting in line, a user-is-waiting priority, leases that end with their holder, and refusal under high load or low memory. Then one development build per native fingerprint and JS through Metro, a small pool of simulators kept booted and leased (never shut down or erased), Jest first and Maestro as a tagged smoke set, the physical iPhone through devicectl, build caches that work across worktrees, and a weekly disk sweep. Load it before building, installing, booting a simulator, running Maestro or putting a build on a phone for an Expo or React Native iOS app, whenever more than one agent (or an agent and a person) may be doing iOS work on the same Mac, and when someone mentions xcodebuild, expo run:ios, pod install, simctl, Maestro, a dev client, DerivedData, "the build is slow", "the simulator hangs", "build.db disk I/O error", or an iOS lock.
+description: Expo / React Native iOS work when several coding agents share one Mac. A lane queue (ios-q) instead of one global lock - build (1), boot (1, at most 3 simulators booted), maestro (2, one per simulator), heavy (1), device (1) - with waiting in line, a user-is-waiting priority, leases that end with their holder, and refusal under high load or low memory. Then one development build per native fingerprint and JS through Metro, a small pool of simulators leased while agents work and shut down when the last one is done (never erased), Jest first and Maestro as a tagged smoke set, the physical iPhone through devicectl, build caches that work across worktrees, and a weekly disk sweep. Load it before building, installing, booting a simulator, running Maestro or putting a build on a phone for an Expo or React Native iOS app, whenever more than one agent (or an agent and a person) may be doing iOS work on the same Mac, and when someone mentions xcodebuild, expo run:ios, pod install, simctl, Maestro, a dev client, DerivedData, "the build is slow", "the simulator hangs", "build.db disk I/O error", or an iOS lock.
 ---
 
 # Expo iOS with several agents on one Mac
@@ -16,7 +16,7 @@ What fixes it, in order of payoff:
 
 1. **One development build per native fingerprint, with JS through Metro.** Most phases never touch Xcode.
 2. **Lanes instead of a lock.** Builds, simulators, Maestro and heavy jobs queue separately, and each lane allows a set number at once.
-3. **A small pool of simulators, kept booted and leased.**
+3. **A small pool of simulators, leased while in use and shut down after.**
 4. **Build caches that work across copies.**
 5. **A weekly disk sweep.**
 
@@ -95,9 +95,10 @@ A Release build can't load JS from Metro, so every JS change means building it a
 
 ## The simulator pool
 
-- **One simulator per project, kept booted.** It's named for the project (`Acme`, then `Acme B`) and runs the newest runtime, plus the phone's iOS version when you are chasing a phone bug. `ios-q sim <project>` lends a booted simulator that no one else holds. If none is free, it boots the next simulator in the pool, within the boot lane and the 3-booted ceiling, and otherwise waits in line.
-- **Leased, not owned.** The lease ends when you release it, when your process ends, or when its `--max` runs out. The simulator stays booted for the next agent.
-- **Never `simctl shutdown`, never `simctl erase`, never kill CoreSimulatorService.** Other agents are using them. If a simulator is wedged, stop and tell the user; don't repair it by wiping it.
+- **One simulator per project, booted while someone works.** It's named for the project (`Acme`, then `Acme B`) and runs the newest runtime, plus the phone's iOS version when you are chasing a phone bug. `ios-q sim <project>` lends a booted simulator that no one else holds. If none is free, it boots the next simulator in the pool, within the boot lane and the 3-booted ceiling, and otherwise waits in line.
+- **Leased, not owned.** The lease ends when you release it, when your process ends, or when its `--max` runs out.
+- **Shut it down when you are done.** Release your lease, stop your Metro, then, if `ios-q status` shows no other lease on that simulator, `xcrun simctl shutdown "$IOS_Q_UDID"`. A booted simulator holds 3–4 GB, and the owner tests on TestFlight, not on simulators. Never shut down one another agent holds.
+- **Never `simctl erase`, never kill CoreSimulatorService.** If a simulator is wedged, stop and tell the user; don't repair it by wiping it.
 - **Set dark mode and language inside the flow** (`setDarkMode`, a launch argument or the app's own language switch). Don't change them on the simulator between runs.
 
 ## Tests: Jest first, then a small Maestro set, then the phone
@@ -125,12 +126,13 @@ ios-q run device --who P5 --why "push check" -- xcrun devicectl device process l
 - **Maestro Cloud or hosted macOS CI to go faster.** It costs money every run, and a simulator `.app` built here installs in seconds.
 - **More simulators to "parallelise" Maestro.** On a loaded Mac every flow gets slower and flakier.
 - **A Release build for Maestro**, or a clean build because "it might help".
-- **Shutting down, erasing or deleting a simulator** you didn't create for yourself in this phase.
+- **Shutting down a simulator another agent holds**, or erasing or deleting one you didn't create for yourself in this phase.
+- **Leaving a simulator booted or Metro running** when you report done.
 - **Playwright, `docker build` or wide Jest outside the `heavy` lane.**
 
 ## The brief, for an orchestrator to put in mobile agents' prompts
 
-> **iOS on this Mac is shared.** Read the `expo-ios-agents` skill before any build, install, simulator or Maestro step. Everything that builds, boots, installs or drives a simulator goes through `ios-q`; never run `xcodebuild`, `expo run:ios`, `pod install`, `simctl boot` or `maestro` bare. Use `ios-q run <lane> --who <your card> --why "<what>" -- <command>`, which waits its turn, tells you your place, and always releases. Do not boot a simulator: `eval "$(ios-q sim <project> --who <your card> --why …)"` lends you the project's booted one and a Metro port. Install the dev client for the current fingerprint with `devclient install "$IOS_Q_UDID"`, build it only if that fails (under the build lane), start Metro from your own copy on `$IOS_Q_PORT` and open it with `simctl openurl`. Release builds only for performance checks and the phone. Never shut down, erase or delete a simulator, and never kill CoreSimulatorService. Jest first; Maestro once per language on the smoke tag; stop at the first red flow and read its output. Playwright and Docker builds only in the `heavy` lane. Never use `ios-q prioritize`.
+> **iOS on this Mac is shared.** Read the `expo-ios-agents` skill before any build, install, simulator or Maestro step. Everything that builds, boots, installs or drives a simulator goes through `ios-q`; never run `xcodebuild`, `expo run:ios`, `pod install`, `simctl boot` or `maestro` bare. Use `ios-q run <lane> --who <your card> --why "<what>" -- <command>`, which waits its turn, tells you your place, and always releases. Do not boot a simulator: `eval "$(ios-q sim <project> --who <your card> --why …)"` lends you the project's booted one and a Metro port. Install the dev client for the current fingerprint with `devclient install "$IOS_Q_UDID"`, build it only if that fails (under the build lane), start Metro from your own copy on `$IOS_Q_PORT` and open it with `simctl openurl`. Release builds only for performance checks and the phone. Before reporting done, release your lease, stop your Metro and shut down your simulator if no other lease holds it (`xcrun simctl shutdown "$IOS_Q_UDID"`). Never erase or delete a simulator, and never kill CoreSimulatorService. Jest first; Maestro once per language on the smoke tag; stop at the first red flow and read its output. Playwright and Docker builds only in the `heavy` lane. Never use `ios-q prioritize`.
 
 ## Reference files
 

@@ -10,6 +10,8 @@ disk-sweep --apply                  # removes it; refuses while ios-q's build or
 disk-sweep --floor 100 --keep-runtime 26.6 --skip pnpm
 ```
 
+On the owner's Mac always add `--keep-runtime 26.4`: the iOS Safari touch tests run on it, even though the sweep would list it.
+
 | What | Removed | Kept |
 |---|---|---|
 | Unavailable simulators | `xcrun simctl delete unavailable` | — |

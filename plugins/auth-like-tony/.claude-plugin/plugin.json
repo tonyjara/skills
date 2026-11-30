@@ -1,6 +1,6 @@
 {
   "name": "auth-like-tony",
-  "description": "Admin sign-in with Better Auth magic links, an ADMIN_EMAIL allowlist, nodemailer over SMTP, one shared Mailpit for every local project.",
-  "version": "0.3.0",
+  "description": "Admin sign-in with Better Auth: a six-digit email code (emailOTP), Google or Apple, never passwords or magic links, on the app's own styled sign-in page; an ADMIN_EMAIL allowlist enforced in three places, OAuth secrets and Apple .p8 keys in the kururu vault, nodemailer over SMTP, one shared Mailpit for every local project.",
+  "version": "0.4.0",
   "author": { "name": "tonyjara" }
 }
