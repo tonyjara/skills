@@ -20,7 +20,9 @@ OrbStack runs Docker, Flutter comes from fvm (`~/fvm`).
 
 ## 2. Update
 
-- **Homebrew**: `brew update && brew upgrade` (formulae). Casks: `brew upgrade --cask` for the
+- **Homebrew**: `brew update`, then `brew outdated --json=v2`: upgrade the formulae by name,
+  leaving out any whose new version is lower than the installed one (openssl@3 on 2026-12-01).
+  A cask from an untrusted tap is listed, not forced. Casks: `brew upgrade --cask` for the
   ones not open right now; list the rest for the user. Then `brew cleanup`.
 - **Node**: the patched release of the line in use (brief), e.g. `pnpm add -g node@24.x.y`,
   then `node -v`. Keep the major unless the brief says the line is EOL.
@@ -43,7 +45,7 @@ these one at a time and check each before the next.
 | Tool | Installed by | Update | Watch out |
 |---|---|---|---|
 | **Homebrew** itself | its installer | `brew update` (updates brew and the formula list), then `brew --version` | Run before every other brew step |
-| **Tailscale** | `Tailscale.app`, standalone build (not the App Store) | The app's own updater (menu bar → Update), or the latest pkg from tailscale.com | Updating drops this Mac off the tailnet for a few seconds, so ssh to the VPS, the direct Postgres port and the panel go with it. Do it when no agent is working on a host or running migrations, then check `tailscale status` and `ssh -o BatchMode=yes nytojara-vps true` |
+| **Tailscale** | `Tailscale.app`, standalone build (not the App Store); version from `defaults read /Applications/Tailscale.app/Contents/Info CFBundleShortVersionString`, never its binary (that is the `tailscale` CLI) | The app's own updater (menu bar → Update), or the latest pkg from tailscale.com | Updating drops this Mac off the tailnet for a few seconds, so ssh to the VPS, the direct Postgres port and the panel go with it. Do it when no agent is working on a host or running migrations, then check `tailscale status` and `ssh -o BatchMode=yes <the VPS> true` |
 | **OpenSSH** | macOS (`/usr/bin/ssh`) | Only with macOS updates | Report the version; nothing to do between OS updates |
 | **gh** | brew | `brew upgrade gh` | All four accounts stay logged in (`gh auth status`); never `gh auth switch` while other agents run |
 | **Stripe CLI** | brew (`stripe/stripe-cli/stripe`) | `brew upgrade stripe` | `stripe --version`; its login expires every 90 days, the user renews it |
