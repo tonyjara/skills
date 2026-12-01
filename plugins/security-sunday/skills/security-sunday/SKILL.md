@@ -64,7 +64,9 @@ card, never a question, since nobody is watching. Run by hand, the skill is the 
 
 ## Writing the brief
 
-`briefs/<YYYY-MM-DD>.md`, from the previous brief forward (never more than ~5 weeks back).
+`briefs/<YYYY-MM-DD>.md`, from the previous brief forward (under the weekly automations,
+`~/Documents/Kururu/reports/security-briefs/<YYYY-MM-DD>.md`: a brief names our projects, and
+this repository is public with a push hook that refuses them) (never more than ~5 weeks back).
 Use your own web search first; `kururu_web` only if it fails. Every finding gets a date, a
 link, the severity, the fixed version and "affects us: where / no". Sources, each time:
 

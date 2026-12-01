@@ -1,7 +1,7 @@
 {
   "name": "security-sunday",
   "description": "Weekly patch runs: a dated CVE brief, then one agent per project (audit, patch and minor updates, Node runtime bumps, checks, one commit, deploy and health check, log), the hosts and the Mac (Ubuntu, Arch, Debian VMs, Home Assistant OS), two unattended kururu automations (Machines, Apps) that leave cards for what needs the owner, and an inventory kept outside the repository.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "author": {
     "name": "tonyjara"
   }

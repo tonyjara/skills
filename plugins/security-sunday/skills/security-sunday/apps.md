@@ -9,8 +9,9 @@ GitHub Actions minute is spent.
 
 1. **Wait for the morning.** `~/Documents/Kururu/reports/weekly-machines/<today>.md` exists.
    Not yet: look every ten minutes for up to two hours, then go on and say so.
-2. **The brief:** this morning's, written by the Machines run. Missing: write it, by
-   `SKILL.md` "Writing the brief", with the IOC lists.
+2. **The brief:** this morning's, `~/Documents/Kururu/reports/security-briefs/<date>.md`,
+   written by the Machines run. Missing: write it there, by `SKILL.md` "Writing the brief",
+   with the IOC lists.
 3. **The projects:** every inventory entry whose `push_policy` is not `skip`. Its workspace is
    the one whose root is the project's `path` (`scripts/kururu-board.mjs ids`).
 4. **Trust first:** `kururu-board.mjs trusted <path>`. An untrusted folder stops its agent at
@@ -35,8 +36,9 @@ GitHub Actions minute is spent.
    nothing for the owner; otherwise it stays in Review, which is the owner's Needs.
 8. **Summary** to `~/Documents/Kururu/reports/weekly-apps/<YYYY-MM-DD>.md` (the Sunday summary
    of `report-template.md`). Inventory changes into the inventory file. Skill changes into these
-   files, the plugin version bumped, and only those files, the brief and the IOC list committed,
-   pushed, then `git pull --ff-only`. A file that already held someone's uncommitted edits
+   files, the plugin version bumped, and only those files and the IOC list committed (never
+   the brief: it names our projects), pushed, then `git pull --ff-only`. The push hook refuses
+   our names: write the skill generically and reword when it refuses. A file that already held someone's uncommitted edits
    before the run is left uncommitted, and the summary says so.
 9. **The final message:** a few lines and the `RESULT:` line.
 

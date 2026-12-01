@@ -34,7 +34,9 @@ Keychain is not used: report it.
 1. Read the last `~/Documents/Kururu/reports/weekly-machines/*.md`: what was left, which cards
    are open.
 2. **The week's brief**, by `SKILL.md` "Writing the brief" (the Apps run reads it this
-   afternoon). Its "Infrastructure versions" table is this run's list.
+   afternoon), at `~/Documents/Kururu/reports/security-briefs/<date>.md`: it names our
+   projects and hosts, so it stays out of this public repository; only the IOC list
+   (package names) is committed. Its "Infrastructure versions" table is this run's list.
 3. Planned work: each host's kururu workspaces (the inventory's `kururu_workspaces`),
    `scripts/kururu-board.mjs cards --workspace <name> --column todo`. A card scheduled on a host
    today: work on that host only after its window, and leave alone what it changes.
@@ -146,5 +148,7 @@ the exact steps and checks from the host's page, the expected downtime.
 ```
 
 Inventory versions go into the inventory file. Fixes to these files: edit, bump the plugin
-version, commit only those files, push, `git pull --ff-only`. The final message is a few
+version, commit only those files, push, `git pull --ff-only`. The repository is public and its
+push hook refuses our project, host and people's names: write them generically (the private
+names live in the inventory), and reword when it refuses. The final message is a few
 lines and the `RESULT:` line.
