@@ -98,7 +98,7 @@ way in and test it:
 | **Traefik** | Through Dokploy, never `docker pull` by hand. Dokploy uses `traefik:v${TRAEFIK_VERSION}`, defaulting to the version in its `traefik-setup` (a Dokploy upgrade does not recreate Traefik). For a newer one: back up `/etc/dokploy/traefik/`; dry-run the new image on a copy of it with `--network none` (no ACME, not the real `acme.json`) and diff its `/api/{http,tcp}/{routers,middlewares,services}` with the live container's (`api.insecure` is on, port 8080 inside, not published); `docker service update --env-add TRAEFIK_VERSION=<v> dokploy` (panel back in ~40 s); then API `settings.writeTraefikEnv` with what `settings.readTraefikEnv` returns (the panel's Traefik → Environment → Save): Dokploy pulls, removes and recreates the container with the same env and extra ports, about 10 s without HTTPS or :6543. The recreate drops any `docker update` memory limit. Remove the env pin once Dokploy's default is newer | `traefik version`, the API diff unchanged, every public site 200 with its certificate, `db.tonyjara.com:6543` answers, panel and :5432 still tailnet-only |
 | **fail2ban** | Ubuntu package, unattended | `fail2ban-client status sshd` |
 | **PgBouncer** | Test the new image first: a throwaway container (never named `pgbouncer`) on `dokploy-network` with the live File Mounts read-only, and a login to every pooled database through it (passwords on stdin from the Mac, `psql` in the pg18 container). Then only the `image:` line of the compose in Dokploy (`compose.update`) and `compose.deploy`: start-first, no failed login on 2026-10-25 | a pooled login per database through the public address, `pg_stat_activity` on pg18 shows every app role coming from the new task |
-| **Postgres** | Image tag in Dokploy, same major only (section 5) | a query through each endpoint |
+| **Postgres** | Image in Dokploy, same major only (section 5). A host that pins it by digest (`<tag>@sha256:…`) moves the pin by hand: a bare tag makes every new task, so every reboot, pull first and can apply a minor nobody planned | `postgres --version`, a query through each endpoint |
 | **holapy-nav** (nginx, Valhalla, VROOM, pmtiles) | In the holapy repo, `ops/holapy-nav/docker-compose.yml`, applied with its `dokploy-sync.sh --deploy` (replaces only changed services), commit and push there. nginx: `nginx -t` with the new image on the live template first | `bin/smoke-test.sh` on the host (18 checks) |
 
 ## 5. Doing an approved change
@@ -108,7 +108,13 @@ way in and test it:
    for a kernel), log to a file under `/root/security-sunday-<date>/`.
 3. Postgres minor: change the tag only within the same major and only to the image the host's
    rules allow (`pgvector/pgvector:pg18-trixie` on `nytojara-vps`; pull it to get the new
-   minor), deploy through Dokploy, check `postgres --version` and a query through each endpoint.
+   minor), check `postgres --version` and a query through each endpoint. Where the host's page
+   says the image is pinned by digest, pulling changes nothing that runs: read
+   the new digest (`docker image inspect <tag> --format '{{json .RepoDigests}}'`), set
+   `<tag>@sha256:<new>` in Dokploy (`postgres.update`, which only saves), then change only the
+   service's image (`docker service update --detach=false --image <tag>@sha256:<new> <service>`),
+   every pinned Postgres on the host, one at a time. The host's runbook has the steps
+   ("Moving the pin"). Never put it back on the bare tag.
 4. After: every Swarm service at its count, no failed units, every `health` URL in the
    inventory answers 200, the host's monitor is quiet.
 5. Record it in the host's runbook, update the host's entry in the inventory.

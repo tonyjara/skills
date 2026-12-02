@@ -63,7 +63,8 @@ Keychain is not used: report it.
    with the API's `backup.manualBackupWebServer` and see it land; read the release notes; then
    `dokploy.yml` still has `tailnet-only`), then Traefik, a minor included (section 4's dry
    run and diff), then infrastructure images (PgBouncer by its test-first recipe; Postgres
-   within its major only with the day's backup present). Dokploy's own Postgres follows
+   within its major only with the day's backup present; a digest-pinned Postgres moves its
+   pin by hand, `hosts.md` section 5, step 3). Dokploy's own Postgres follows
    Dokploy, never by hand. Images whose compose lives in a project's repo (the host's page
    says which): a bump is a card on that project's board unless a CVE needs it now.
    **Release age:** a Dokploy, Traefik, Tailscale or image release younger than 48 hours waits
