@@ -78,7 +78,7 @@ xcrun simctl openurl "$IOS_Q_UDID" \
   "<scheme>://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A$IOS_Q_PORT&disableOnboarding=1"
 ios-q run maestro --who P5 --why "smoke es" -- maestro --udid "$IOS_Q_UDID" test -e LANG=es --include-tags smoke .maestro
 ios-q run maestro --who P5 --why "smoke en" -- maestro --udid "$IOS_Q_UDID" test -e LANG=en --include-tags smoke .maestro
-ios-q release "$IOS_Q_LEASE"; kill %1             # the simulator stays booted for the next phase
+ios-q release "$IOS_Q_LEASE"; kill %1             # then shut the simulator down if no other lease holds it (below)
 ```
 
 - **Fingerprint-keyed dev client.** `devclient` keys the cached simulator build on `@expo/fingerprint`'s hash, which is also the hash `expo run:ios` gives a build-cache provider. The first agent on a fingerprint builds it; every other copy installs it in seconds. `install` does nothing if the simulator already has that build. To make `expo run:ios` use the cache itself, see [references/dev-client-cache.md](references/dev-client-cache.md).
