@@ -25,7 +25,8 @@ Read it first.
   every few minutes; when the pings stop (box, power, internet or tunnel
   down) the outside check alerts on its own. So a sender does not need its
   own fallback for "the box is down": it needs a queue (below).
-- **Discord is a human copy**, not the record and not the router (below).
+- **Discord hears one thing**: that the box is down, from the dead man's
+  switch. Senders never post to it (below).
 
 ## The signal
 
@@ -144,13 +145,14 @@ must wait and arrive later, in order, once.
 
 ## What Discord is for
 
-Each sender that had a Discord channel before the box posts a readable copy
-there, at once and without a queue. It is the owner's glance, and his only
-view while the box is down: it is not the record, no employee reads it, and
-nothing is decided from it. Leave existing copies as they are: removing or
-changing one is the owner's call. A new sender gets a Discord copy only if
-the owner asks for one. The dead man's switch reports to Discord because the
-box cannot report its own death.
+Only the dead man's switch: the outside check posts "the box is down" there,
+because the box cannot report its own death. **A sender never posts an
+alert, a summary or a test to Discord** (the owner, 2026-12-04): the box is
+the record and the router, and "Needs you" is the pager. While the box is
+away, alerts wait in their senders' queues; the switch has already told the
+owner why. Don't add a Discord, Slack, Telegram or e-mail copy to a sender
+as a fallback. If the owner wants one somewhere, it is his decision and goes
+in his facts as an exception.
 
 ## Testing with a TEST event
 
@@ -164,7 +166,7 @@ in its container):
 ```
 
 An id starting `test:` is kept and shown on the box, and never wakes anyone.
-A TEST goes to the box only, not to Discord.
+A TEST goes to the box only.
 
 A sender is done when this passed:
 
@@ -182,8 +184,8 @@ A sender is done when this passed:
 A third-party service that posts straight to the box (an uptime checker's
 webhook, a payment provider) has no queue we control. Write it in the
 owner's facts as an exception, with what covers it: the vendor's own
-retries, its Discord copy, and an employee reading the vendor's API on its
-rounds.
+retries, its e-mail, and an employee reading the vendor's API on its
+rounds. What it sends while the box is down may be lost; say so there.
 
 ## Changing or adding a sender
 
