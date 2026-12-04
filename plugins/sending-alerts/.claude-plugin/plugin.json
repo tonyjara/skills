@@ -1,0 +1,6 @@
+{
+  "name": "sending-alerts",
+  "description": "One standard for how any program sends an alert to a kururu business box: the signal shape, one source per stream, the key from the vault, a durable local queue with retries while the box is unreachable, de-duplication by key and clears, beats, what Discord is for, and testing with a TEST event.",
+  "version": "0.1.0",
+  "author": { "name": "tonyjara" }
+}
