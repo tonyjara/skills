@@ -21,13 +21,24 @@ OrbStack runs Docker, Flutter comes from fvm (`~/fvm`).
 ## 2. Update
 
 - **Homebrew**: `brew update`, then `brew outdated --json=v2`: upgrade the formulae by name,
-  leaving out any whose new version is lower than the installed one (openssl@3 on 2026-12-01).
+  leaving out any whose new version is lower than the installed one (openssl@3 3.6 → 3.5 on
+  2026-12-01 and 12-06), and `brew pin` that one for the run (`brew unpin` after): `brew upgrade`
+  also upgrades outdated dependencies, which would take it back anyway.
   A cask from an untrusted tap is listed, not forced. Casks: `brew upgrade --cask` for the
-  ones not open right now; list the rest for the user. Then `brew cleanup`.
+  ones not open right now; list the rest for the user. Then `brew cleanup` by hand only: the
+  weekly Machines run deletes nothing, so it leaves the cleanup for the owner. While openssl@3
+  is held, python@3.12 and @3.13 refuse to upgrade ("requires the latest version of pinned
+  dependencies"): list them.
 - **Node**: the patched release of the line in use (brief), e.g. `pnpm add -g node@24.x.y`,
   then `node -v`. Keep the major unless the brief says the line is EOL.
 - **Global JS tools**: `pnpm update -g` (pnpm, npm, vercel…), then `npm ls -g` for any
   npm-global leftovers (`npm update -g`). Check each against the brief's IOC block first.
+  `update -g` stays inside each pin: pnpm is pinned exact and vercel by major, so take those
+  with `pnpm self-update <v>` and `pnpm add -g vercel@<v>`. On 2026-12-06 pnpm 12's `update -g`
+  also moved 14 old packages from the legacy `~/Library/pnpm/global/5` into `global/v11` (astro
+  3, eslint 8, firebase-tools 12…), onto the PATH; compare `pnpm ls -g` before and after.
+- **Bun**: from the `oven-sh/bun` tap, which brew no longer trusts, and self-updated since:
+  `bun upgrade`, then `bun --version`.
 - **Infrastructure tools** (Tailscale, gh, Stripe CLI, Claude Code, Codex, OrbStack and the
   rest): one at a time, as in section 3.
 - **Flutter**: `fvm releases`, then `fvm install <v>` / `fvm global <v>` only if the brief
@@ -50,7 +61,7 @@ these one at a time and check each before the next.
 | **gh** | brew | `brew upgrade gh` | All four accounts stay logged in (`gh auth status`); never `gh auth switch` while other agents run |
 | **Stripe CLI** | brew (`stripe/stripe-cli/stripe`) | `brew upgrade stripe` | `stripe --version`; its login expires every 90 days, the user renews it |
 | **Claude Code** | native installer (`~/.local/bin/claude` → `~/.local/share/claude/versions/`) | `claude update` | Running sessions keep their version until restarted; say so, do not restart them |
-| **Codex** | standalone (`~/.codex/packages/standalone/`) | `codex update`, or its installer again | Same as Claude Code |
+| **Codex** | standalone (`~/.codex/packages/standalone/`) | `codex update`; when it says "Could not detect the Codex installation method" (0.167.0): `gh release download rust-v<v> -R openai/codex -p codex-package-aarch64-apple-darwin.tar.gz`, its sha256 against the release's `digest`, extract into `releases/<v>-aarch64-apple-darwin/` with a `codex -> bin/codex` link, `ln -sfn` `current` to it, `<v>-aarch64-apple-darwin` into `auto-update-version`; the old release stays for a rollback | Same as Claude Code |
 | **OrbStack** (Docker on the Mac) | brew cask | `brew upgrade --cask orbstack` | Restarts the local Docker engine and every local container: ask if anything local is running |
 | **cloudflared** | brew | `brew upgrade cloudflared` | Restart any tunnel that runs from this Mac |
 | **1Password CLI** (`op`) | brew cask | `brew upgrade --cask 1password-cli` | |

@@ -39,7 +39,9 @@ Keychain is not used: report it.
    (package names) is committed. Its "Infrastructure versions" table is this run's list.
 3. Planned work: each host's kururu workspaces (the inventory's `kururu_workspaces`),
    `scripts/kururu-board.mjs cards --workspace <name> --column todo`. A card scheduled on a host
-   today: work on that host only after its window, and leave alone what it changes.
+   today: work on that host only after its window, and leave alone what it changes. A dated card
+   still in To do may be stale: the host's runbook says whether its work already ran (CON-29's
+   Sunday restart was done on 2026-11-30 and its card sat in To do on 2026-12-06).
 4. Reachability: `ssh -o BatchMode=yes -o ConnectTimeout=10 <host> true` for each. Never run
    `tailscale` on the Mac. Not reached: say so in the report and go on.
 
@@ -60,7 +62,12 @@ Keychain is not used: report it.
    the projects that deploy to the host (`kururu-board.mjs cards --workspace <path> --column
    doing`): wait for it, up to 30 minutes, then go on and say so.
 4. Docker group, then Tailscale, then Dokploy (only when newer; start its web-server backup
-   with the API's `backup.manualBackupWebServer` and see it land; read the release notes; then
+   with the API's `backup.manualBackupWebServer` and see it land in
+   `backup.listBackupFilesByBackupId`; read the release notes and every linked PR on backups:
+   a release that moves where backups land (v0.31.8 put custom prefixes first) waits for a
+   card, since the host's monitor and restore check read those folders; take the newest release
+   before it instead. `docker service update --detach=false --image dokploy/dokploy:vX dokploy`,
+   not the API's `settings.updateServer`, which takes the `latest` tag; then
    `dokploy.yml` still has `tailnet-only`), then Traefik, a minor included (section 4's dry
    run and diff), then infrastructure images (PgBouncer by its test-first recipe; Postgres
    within its major only with the day's backup present; a digest-pinned Postgres moves its
@@ -80,14 +87,19 @@ The Deck has its own page; the rest follows "Arch hosts" in `hosts.md`.
 
 1. Read-only: `checkupdates`, the running kernel against the installed one, `systemctl
    --failed`, the Arch news since the last report (`curl -s https://archlinux.org/feeds/news/`).
-2. `sudo -n -l | grep -q 'NOPASSWD: .*pacman -Syu --noconfirm'` succeeds only when the owner
+2. `sudo -n -l | grep -q 'OMARCHY_UPDATE_PACMAN=1 /usr/bin/pacman -Syu'` succeeds only when the owner
    installed the passwordless rule (`hosts.md`, "The pacman rule"). Without it: "needs a sudo window", the
-   pending count and the kernel in the report, nothing applied. Never use a sudo password.
+   pending count and the kernel in the report, nothing applied. Never use a sudo password. The
+   first rule (2026-12-03) had a bare `pacman -Syu`: Omarchy 4's `00-omarchy-update-guard.hook`
+   (AbortOnFail) refuses that unless `OMARCHY_UPDATE_PACMAN=1` is set, and sudo drops the
+   environment, so with that rule nothing can be applied either (2026-12-06).
 3. With it, and no news item asking for a manual step (that is a card, and no upgrade):
-   `sudo -n pacman -Sy --needed --noconfirm archlinux-keyring`, then the upgrade the rule
-   allows (`--overwrite /usr/share/omarchy/*` on Omarchy hosts, as `omarchy-update-system-pkgs`
-   does), under `systemd-run --user --collect --wait`, logged. AUR, `omarchy-migrate`,
-   snapshots and orphans are outside the rule: list them.
+   `sudo -n /usr/bin/pacman -Sy --needed --noconfirm archlinux-keyring`, then exactly
+   `sudo -n /usr/bin/env OMARCHY_UPDATE_PACMAN=1 /usr/bin/pacman -Syu --noconfirm --overwrite
+   '/usr/share/omarchy/*'` (sudo compares the arguments literally), under `systemd-run --user
+   --collect --wait`, logged. Linger is off on these hosts, so the user unit dies with the last
+   session: keep the ssh session open until it ends (a background job on the Mac, not a detached
+   one). AUR, `omarchy-migrate`, snapshots and orphans are outside the rule: list them.
 4. After: the host page's checks that need no root (the Deck: `BootOrder` still starts with
    `0000`; the limine editor check reads a root-only file, so it waits for the owner's window).
    Dokploy from v0.31.5 no longer restarts Traefik at boot: a reboot card's checks include
@@ -101,12 +113,16 @@ The Deck has its own page; the rest follows "Arch hosts" in `hosts.md`.
 
 Reached through the host's libvirt guest agent (`guest-exec` as root, the way `kururu box
 status` asks; `virsh -c qemu:///system qemu-agent-command <domain> …`), never the interactive
-console. Debian security comes by unattended-upgrades inside.
+console. Debian security comes by unattended-upgrades inside. Send the command base64-encoded
+and decode it on the host before building the JSON (quotes in a heredoc break it); poll
+`guest-exec-status` until `exited`; give `apt-get upgrade` a few minutes.
 
 1. Read: `/etc/debian_version`, `apt-get -s upgrade`, unattended-upgrades active and its log,
    `/var/run/reboot-required`, `systemctl --failed`.
 2. `apt-get update` then `apt-get -y upgrade` under `systemd-run --wait`, logged in the guest.
-3. As the box's user: `claude update`. Nothing under the data disk is touched.
+3. As the box's user: `runuser -u box -- env HOME=/box/home XDG_RUNTIME_DIR=/run/user/1001
+   /box/home/.local/bin/claude update`. Nothing under the data disk is touched. A Chrome update
+   does not restart the box's browser unit: say so.
 4. `reboot-required` → card (a VM restart is a reboot).
 
 ## Home Assistant OS
@@ -114,8 +130,11 @@ console. Debian security comes by unattended-upgrades inside.
 Over ssh, with the `ha` CLI. Its automations and config are never touched.
 
 1. Read: `ha core info`, `ha supervisor info`, `ha os info`, `ha apps` (update_available).
-2. Core: `ha core update --backup`, then `ha core check` and `ha core info` until it runs
-   (a minute or two of restart).
+2. Core: first the release's "Backward-incompatible changes" (the blog post's `<summary>` list)
+   against the integrations in use (`/api/config` components, token in the vault), named in the
+   report; then `ha core update --backup`, then `ha core check` and `ha core info` until it runs
+   (a minute or two of restart), and no config entry left unloaded
+   (`/api/config/config_entries/entry`).
 3. Apps with an update: `ha apps update <slug> --backup`, the ones that carry this ssh path
    (Tailscale, Terminal & SSH) last; reconnect for up to five minutes after each.
 4. Supervisor updates itself. An HAOS update → card (it reboots the Pi).

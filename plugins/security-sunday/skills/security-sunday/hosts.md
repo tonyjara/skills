@@ -95,7 +95,7 @@ way in and test it:
 | **OpenSSH** | Comes with Ubuntu security updates (unattended-upgrades). A manual upgrade restarts `ssh.service`; open sessions stay up. Keep one session open, test a **new** login before closing it | `ssh -V`, `sshd -T` still shows key-only, `systemctl is-active ssh` |
 | **Docker / containerd / runc** | `apt-get -s` first (only upgrades, nothing new). Then `systemd-run --unit=ss-docker --setenv=DEBIAN_FRONTEND=noninteractive apt-get install -y --only-upgrade -o Dpkg::Options::=--force-confold docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin docker-ce-rootless-extras`, logged to a file. dockerd restarts, every container with it; Swarm brings services back (2026-10-25: about 33 s from outside, all at count after 60 s). The monitor then posts one "task failed" per service: the tasks the stop ended, harmless | `docker version`, every service at its count and the same containers per service as before, `daemon.json` unchanged, every health URL, Platypost healthy and holding its lock |
 | **Dokploy** | Back up first (its web-server backup to B2 has to be newer than an hour). Upgrade with the panel's update button (Web Server settings) or its installer's update; read the release notes for breaking changes. Re-check `dokploy.yml` still has the `tailnet-only` middleware: an update can rewrite it From v0.31.5 Dokploy no longer restarts Traefik at boot and an upgrade does not install its new `dokploy-traefik.service`: a host without its own boot guard checks Traefik after every reboot | panel loads over the tailnet and is 403 from outside, the image tag of service `dokploy`, schedules and backups still listed |
-| **Traefik** | Through Dokploy, never `docker pull` by hand. Dokploy uses `traefik:v${TRAEFIK_VERSION}`, defaulting to the version in its `traefik-setup` (a Dokploy upgrade does not recreate Traefik). For a newer one: back up `/etc/dokploy/traefik/`; dry-run the new image on a copy of it with `--network none` (no ACME, not the real `acme.json`) and diff its `/api/{http,tcp}/{routers,middlewares,services}` with the live container's (`api.insecure` is on, port 8080 inside, not published); `docker service update --env-add TRAEFIK_VERSION=<v> dokploy` (panel back in ~40 s); then API `settings.writeTraefikEnv` with what `settings.readTraefikEnv` returns (the panel's Traefik → Environment → Save): Dokploy pulls, removes and recreates the container with the same env and extra ports, about 10 s without HTTPS or :6543. The recreate drops any `docker update` memory limit. Remove the env pin once Dokploy's default is newer | `traefik version`, the API diff unchanged, every public site 200 with its certificate, `db.tonyjara.com:6543` answers, panel and :5432 still tailnet-only |
+| **Traefik** | Through Dokploy, never `docker pull` by hand. Dokploy uses `traefik:v${TRAEFIK_VERSION}`, defaulting to the version in its `traefik-setup` (a Dokploy upgrade does not recreate Traefik). For a newer one: back up `/etc/dokploy/traefik/`; dry-run the new image on a copy of it with `--network none` (no ACME, not the real `acme.json`) and diff its `/api/{http,tcp}/{routers,middlewares,services}` with the live container's (`api.insecure` is on, port 8080 inside, not published); `docker service update --env-add TRAEFIK_VERSION=<v> dokploy` (panel back in ~40 s); then API `settings.writeTraefikEnv` with what `settings.readTraefikEnv` returns (a JSON string: pass it with `printf '%s'` and `jq -c '{env: .}'`, never `echo`, which turns its `\n` into newlines) (the panel's Traefik → Environment → Save): Dokploy pulls, removes and recreates the container with the same env and extra ports, about 10 s without HTTPS or :6543. The recreate drops any `docker update` memory limit. Remove the env pin once Dokploy's default is newer | `traefik version`, the API diff unchanged, every public site 200 with its certificate, the public pooled port (6543) answers, panel and :5432 still tailnet-only |
 | **fail2ban** | Ubuntu package, unattended | `fail2ban-client status sshd` |
 | **PgBouncer** | Test the new image first: a throwaway container (never named `pgbouncer`) on `dokploy-network` with the live File Mounts read-only, and a login to every pooled database through it (passwords on stdin from the Mac, `psql` in the pg18 container). Then only the `image:` line of the compose in Dokploy (`compose.update`) and `compose.deploy`: start-first, no failed login on 2026-10-25 | a pooled login per database through the public address, `pg_stat_activity` on pg18 shows every app role coming from the new task |
 | **Postgres** | Image in Dokploy, same major only (section 5). A host that pins it by digest (`<tag>@sha256:…`) moves the pin by hand: a bare tag makes every new task, so every reboot, pull first and can apply a minor nobody planned | `postgres --version`, a query through each endpoint |
@@ -149,16 +149,19 @@ it cannot install a package of the caller's choosing. AUR builds, snapshots and
 ```
 # /etc/sudoers.d/91-weekly-pacman
 Cmnd_Alias WEEKLY_PACMAN = /usr/bin/pacman -Sy --needed --noconfirm archlinux-keyring, \
-                           /usr/bin/pacman -Syu --noconfirm, \
-                           /usr/bin/pacman -Syu --noconfirm --overwrite /usr/share/omarchy/\*
+                           /usr/bin/env OMARCHY_UPDATE_PACMAN=1 /usr/bin/pacman -Syu --noconfirm --overwrite /usr/share/omarchy/\*
 <user> ALL=(root) NOPASSWD: WEEKLY_PACMAN
 ```
+
+The variable is the one Omarchy's own `omarchy-update-system-pkgs` sets: Omarchy 4's
+`00-omarchy-update-guard.hook` aborts any `pacman -Syu` without it, and sudo drops the caller's
+environment, so a rule with a bare `pacman -Syu` upgrades nothing on an Omarchy host.
 
 The owner, on the host, from a copy of that file with `<user>` filled in:
 `sudo visudo -cf ./91-weekly-pacman && sudo install -m 0440 -o root -g root ./91-weekly-pacman
 /etc/sudoers.d/`. Taken back with `sudo rm /etc/sudoers.d/91-weekly-pacman`. A later file
 wins over the distribution's `wheel` line, so the number stays above it. Installed when
-`sudo -n -l | grep -q 'NOPASSWD: .*pacman -Syu --noconfirm'` succeeds.
+`sudo -n -l | grep -q 'OMARCHY_UPDATE_PACMAN=1 /usr/bin/pacman -Syu'` succeeds.
 
 ## Home Assistant OS and Debian box VMs
 

@@ -1,0 +1,51 @@
+# Security Sunday 2026-12-06: curated npm IOCs for incidents published 2026-10-25 .. 2026-12-06.
+# The full GitHub malware feed since 2026-10-25 (about 6,200 lines) is in
+# ~/.cache/security-sunday/2026-12-06-gh-malware.txt (scripts/ioc-fetch.sh). Use both lists, plus 2026-10-25-iocs.txt.
+
+# PolinRider loader, Ethereum dead-drop resolver, hijacked packages (2026-11-03/04)
+# Source: https://www.sonatype.com/blog/polinrider-loader-reappears-in-hijacked-npm-packages
+# and GitHub malware advisories GHSA-7gx8-qvpw-82h6, GHSA-phqq-85q5-xmqm, GHSA-w4gc-9685-7pr8,
+# GHSA-ff5p-vgj6-cjcp, GHSA-qrh3-jr62-6rfm, GHSA-7wfq-2q8j-q4xj, GHSA-qg2p-28h9-mjw8, GHSA-284w-rrfr-35rg
+@adminide-stack/client-redux@0.0.16-18
+@adminide-stack/health-api-server@0.0.18-alpha.465
+@adminide-stack/user-activity-browser@1.1.3-alpha.114
+@adminide-stack/user-activity-browser@0.0.16-129
+@adminide-stack/utils@0.0.16-129
+@adminide-stack/utils@0.0.16-130
+@adminide-stack/forms-core@5.1.9-alpha.3
+@adminide-stack/yantra-help-browser@12.0.194
+@cdmbase/wiki-browser@12.0.18-alpha.53
+@pubngo-stack/help-browser@12.0.23-alpha.3
+server-hemera-mongo@0.0.15
+server-hemera-mongo@0.0.16
+cdeops@13.5.31
+
+# Ethersphere bee-js, malicious release published through the project's own release workflow (2026-11-09)
+# Source: GitHub malware advisory GHSA-hh7j-5m3j-23pf
+@ethersphere/bee-js@13.3.0
+
+# vant, stolen npm token, XMRig dropper in postinstall (incident 2024-12-19; GitHub record filed 2026-11-18)
+# Source: GHSA-j2hq-r459-pg6f, OSSF MAL-2026-20107, https://github.com/youzan/vant/discussions/13273
+vant@2.13.3
+vant@2.13.4
+vant@2.13.5
+vant@3.6.13
+vant@3.6.14
+vant@3.6.15
+vant@4.9.11
+vant@4.9.12
+vant@4.9.13
+vant@4.9.14
+
+# GitHub malware advisories naming exact versions of established packages (2026-11-04 .. 11-24); cause not published
+# Sources: GHSA-9q69-8j7m-ppmh, GHSA-2f84-r5f9-388p, GHSA-95pv-hv63-58m8, GHSA-38rp-mcrj-j69m
+qrcode-reader-vue3@3.1.4
+obfuscation-detector@3.0.1
+obfuscation-detector@3.1.0
+@theholocron/holocron-plugin-discord@5.0.0-alpha.436
+@ai-ecoverse/slicc-windows-amd64@1.46.4
+
+# wfx-loot (2026-11-10 onward): hijacked GitHub accounts pushing a CI secret stealer into repositories
+# (.ci-xxxxxx.sh run from a package.json postinstall, build-audit-xxxxxx.yml workflows). No npm package named
+# by the sources; affected Go modules and a Packagist package are outside this file.
+# Source: https://www.stepsecurity.io/blog/wfx-phantom-the-github-actions-secret-stealer
