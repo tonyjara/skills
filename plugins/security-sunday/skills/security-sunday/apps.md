@@ -17,6 +17,14 @@ GitHub Actions minute is spent.
 4. **Trust first:** `kururu-board.mjs trusted <path>`. An untrusted folder stops its agent at
    Claude Code's trust question, which only the owner answers: skip the project and list it
    under "Needs the user" ("open Claude Code in <path> once and trust it").
+   **Since kururu's KUR-583 (2026-12-06)** the loopback `/mcp` answers only the profile's live
+   Kuru conversation with its key: from an automation every `kururu-board.mjs` verb fails with
+   "that is not this profile's Kuru", and `add_card` with `run` / `start_agent` in a turn the
+   owner did not start wait for his press anyway. `add_followup` works only for an agent started
+   from a card. Until the owner decides how this run starts agents, the 2026-12-06 run started
+   each project agent as a Claude Code subagent of the coordinator (the same body, the same
+   model) and listed every card in the summary under "Cards to file". Count the agents still
+   running before starting the next.
 5. **One agent per project, at most three at a time** (installs and builds share the Mac):
    - with a workspace: `kururu-board.mjs card --workspace <path> --title "Weekly apps <date>:
      <project>" --body-file <body> --run --launcher claude:claude-opus-5-5`;
@@ -58,9 +66,17 @@ On top of `SKILL.md` "Updating one project". The project's own rules still win.
 - **No Actions minutes.** A workflow costs minutes when it runs on GitHub's runners in a
   private repo. Those commits carry `[skip actions]` in their message, which keeps GitHub from
   starting push and pull_request workflows. A self-hosted runner and a public repo cost
-  nothing: push as usual there (the inventory's `actions_on_push` says which). A project whose
-  deploy is a paid workflow deploys by its `deploy.local`; with none, push, leave production as
-  it is, and make the card `Deploy waits: <project> deploys only through Actions`.
+  nothing, but the automation's own text (2026-12-06: "every pushed commit carries [skip
+  actions]; no gh workflow run") wins: every pushed commit carries it, whatever the runner. A
+  `deploy.local` that dispatches a workflow (`gh workflow run`, or a script that waits for a
+  workflow's image and starts one when there is none) is Actions too: read the script before
+  running it. A project whose image only a workflow builds therefore pushes, leaves
+  production as it is, and makes the card `Deploy waits: <project> deploys only through
+  Actions`, with the one command that ships it. Before a fallback builder (a build on the VPS),
+  check it has the memory the toolchain needs now (TypeScript 7's `tsc` inside `next build`
+  wants more than 4 GiB) and watch it early.
+- **Nothing to update:** no commit just for the log (a log-only commit on a branch with the
+  owner's unpushed work makes his checkout diverge).
 - **Only this run's commits.** A default branch ahead of origin before the run (someone's
   unpushed work) is never pushed: work from `origin/<branch>` in a worktree. Before a deploy
   that is not the push itself (`deploy.local`, a Dokploy deploy, a CLI upload), compare what is

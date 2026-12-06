@@ -95,8 +95,11 @@ Open the brief with **"Do this week"**: the short list every agent must check, m
 
 Read your entry in `inventory.yaml` and the newest brief first, then the project's own
 `CLAUDE.md` / `AGENTS.md`. **The project's rules win over this skill** (push policy, "no git
-commands", migration rules). Not in the inventory yet: add it to your report (see the end of
-`inventory.yaml`) and keep going.
+commands", migration rules), and a project file newer than the inventory wins over it (a dev
+stage dropped, a new push rule): follow the file and put the inventory change in your report.
+Not in the inventory yet: add it to your report (see the end of `inventory.yaml`) and keep
+going. Not a git repository: copy the manifests and lockfiles to the scratchpad before
+updating, since there is nothing to revert to.
 
 ### 1. Start clean
 
@@ -134,6 +137,14 @@ is usually a half-fetched copy (an interrupted switch): move
 again. Until then `npx -y pnpm@<pin>` runs the pinned version. With npm 11,
 `npm view <pkg> time --json` returns an array: read `[0]`. macOS has no `timeout`: `perl -e 'alarm shift; exec @ARGV' 60 <cmd>`
 (exit 142 when it fires).
+The shell is zsh: an unquoted `$LIST` is one word (`node newest.mjs $LIST`, `kill $PIDS` do
+nothing useful): write `${=LIST}` or use an array. pnpm's `node` shim downloads the Node a
+repo's `.nvmrc` names on first use and blocks on the store lock for minutes meanwhile: run the
+skill's scripts from the skill folder with the repo path as an argument, and start the first
+`node --version` in the repo in the background. Go: the Mac's Homebrew Go can be a minor ahead
+of the project's `go` line; with no `toolchain` line in `go.mod`, run its checks with
+`GOTOOLCHAIN=go<pinned>`. `ios-q` is not on the PATH: it is
+`<skills checkout>/plugins/expo-ios-agents/skills/expo-ios-agents/scripts/ios-q`.
 
 ### 3. Audit, before changing anything
 
@@ -153,18 +164,39 @@ update: stop, tell the user, and do not run install or any script in that repo.
 The audits only know GitHub's global database. An advisory published in the package's own repo
 (better-auth GHSA-965c-763c-88jm, React GHSA-xqc2-xf4c-x3h3 on 2026-10-25) is missed by both:
 check every brief entry that names one of your deps against the lockfile by hand
-(`gh api repos/<owner>/<repo>/security-advisories/<GHSA id>` gives the affected ranges).
+(`gh api repos/<owner>/<repo>/security-advisories/<GHSA id>` gives the affected ranges), and
+read each one's condition against the code (better-auth GHSA-fvxx-76fc-893x only with
+`cookieCache` on; GHSA-4wq4-2ppv-q3hg only where `expo()` is registered). The brief misses
+transitive advisories only the audit finds: read the audit too. Undici's batches (Dec 4)
+are also repository-only: check its ranges by hand. A release-age check needs the registry's
+full document: the abbreviated one (`application/vnd.npm.install-v1+json`) has no `time`.
+`ioc-check.mjs` reads npm-family lockfiles only: for `uv.lock` or `requirements*.txt`, compare
+the package names with the IOC lists by hand.
 
 ### 4. Update
 
 - **Patch and minor: all of them.** `pnpm update -r` (within ranges), then `pnpm outdated -r`
   for pinned versions and bump each to the newest of its own major. Keep each specifier's
   style: exact stays exact, `^` stays `^`. npm: `npm update` + `npm outdated`; bun:
-  `bun update` + `bun outdated`. `pnpm update -r` rewrites major-only ranges (`^4` becomes
+  `bun update` + `bun outdated` (at a bun workspace root, `bun update` moves transitive
+  packages but leaves the workspaces' direct ones: set those in each `package.json` and
+  `bun install`). `pnpm update -r` rewrites major-only ranges (`^4` becomes
   `^4.3.3`): put them back. Folders outside the workspace that get copied (a `templates/`
   scaffold) are never updated: bump their pins by hand to match the apps. Where every pin is
   exact, `pnpm update` changes nothing direct: `node <skill>/scripts/newest.mjs name@current …`
   lists the version to take (`pnpm outdated --format json` mixes `[WARN]` lines into stdout).
+- **Sets move together.** Packages released as a set get one version by hand: every `@trpc/*`
+  (including `@trpc/react-query`, deprecated after 11.28.5 so `outdated` stops there),
+  `@tiptap/*`, and `@types/react` in every workspace package (a hoisted old copy fails with
+  "`Ref<X>` is not assignable to `Ref<X>`"). Expo apps take the versions in
+  `expo@<v>/bundledNativeModules.json`, not each package's latest; `npx expo install --check`
+  confirms, a project-pinned `@expo/fingerprint` stays on the one `expo` depends on, and
+  packages the SDK pins are "held", not "left". Any native module bump means a new dev client
+  and a store build: say so. A stripe-node minor can move its pinned API version, which fails
+  typecheck where the code pins `apiVersion` (`stripe@<v>/cjs/apiVersion.js`): an "Update
+  blocked" card, not a fix.
+- pnpm 12 prints "Packages awaiting approval: … skills" for packages that ship agent skills:
+  approve none, like build scripts.
 - **Vendored copies keep their old version strings.** Next 16.4.3 bundles React as
   `19.3.0-canary-…` with the 19.3.1 fix inside: check for the fixed code, not the version.
 - **Majors** only when a CVE is fixed only in the new major, or when the change is trivial
@@ -181,6 +213,11 @@ check every brief entry that names one of your deps against the lockfile by hand
   parent's range still allows (fast-uri 3.1.7 under ajv) and a peer it once auto-installed
   (next 16.3.5 under better-auth, an optional peer). A temporary override, `pnpm install`,
   remove it, `pnpm install` again moves the first and drops the second, with no override left.
+  A peer pnpm installed by itself that the override does not move: add it as a direct
+  dependency for one install, then remove it. `pnpm update -r --depth Infinity <names>`
+  refreshes transitive packages without touching direct versions. A new optional peer that
+  pnpm resolves from another workspace member (React Native pulled into a web app) is cut with
+  a `'<pkg>>peer': '-'` override.
 - pnpm before 11.28.8 reads `--config.<key>=<number>` as a string (it crashes or idles), so
   put numeric settings in `pnpm-workspace.yaml`. When every agent installs at once the registry
   is slow: add `fetchTimeout: 600000` (and `fetchRetries`) there for the run and take them out before
@@ -198,11 +235,17 @@ check every brief entry that names one of your deps against the lockfile by hand
   | npm ≥11.10 | `.npmrc` | `min-release-age=2` (days) | `min-release-age-exclude=next` |
   | bun ≥1.3 | `bunfig.toml` | `[install]` `minimumReleaseAge = 172800` (seconds) | `minimumReleaseAgeExcludes = ["next"]` |
   | yarn ≥4.10 | `.yarnrc.yml` | `npmMinimalAgeGate: 2880` (minutes) | `npmPreapprovedPackages: ["next"]` |
+  | uv ≥0.9 | `pyproject.toml` | `[tool.uv]` `exclude-newer = "2 days"` | — |
 
   Exempt only a CVE fix newer than 48 hours, pinned to that version where the manager allows it,
   with a comment naming the CVE; remove the exemption the next Sunday. Never lower the age. A
   manager or pinned version without the setting (Flutter, Go, Python, an older pnpm): say so in
-  the report and apply the rule by hand: skip versions newer than 48 hours.
+  the report and apply the rule by hand: skip versions newer than 48 hours. Flutter:
+  `flutter pub upgrade --dry-run`, each changed version's `published` from
+  `https://pub.dev/api/packages/<name>`, then `flutter pub upgrade <all but the young ones>`.
+  Python with uv: `uv lock --upgrade`, `uv sync --locked --python <current 3.x>`; install an
+  interpreter with `uv python install --no-bin` (without it, a `python3.x` link in
+  `~/.local/bin` takes over the Mac's PATH).
 - **Install scripts:** pnpm 10+ blocks dependency build scripts; do not add a package to
   `onlyBuiltDependencies` / `allowBuilds` without saying why in the report.
 - A pnpm pinned only in a Dockerfile (`npm install -g pnpm@…`) is bumped with the rest; no
@@ -227,11 +270,21 @@ an exact tag must be edited), `node-version` in `.github/workflows/*`, and Bun's
 (`checks`). A failure caused by an update: fix it if small, otherwise revert that one package
 and list it. When a framework moved (Next, React, Vite, TanStack, Electron) or you are unsure,
 start the dev server, load two or three pages (`curl -fsS` or a headless browser), and stop it.
+Never `next start` a local build of an app with `.env.production`: it talks to production. Use
+the dev script on a port nobody else uses (a site gate set to empty for gated pages). A
+monorepo whose packages typecheck against each other's built `dist` needs `build` before
+`typecheck` in a fresh worktree. Run `expo lint` only where an ESLint config is tracked: in a
+project without one it writes one and adds packages. A dependency-free SwiftPM project is
+`swift build` and `swift test`, with the toolchain version logged. Before a better-auth bump,
+compare `getAuthTables({ plugins })` from `better-auth/db` between the two versions: equal
+tables mean no migration. A pg-boss minor: on the scratch database start the old version
+(`createRequire('<main checkout>/package.json')`), create the queues and send a job, then start
+the new build and check `pgboss.version` and that the job completes.
 Flutter: `flutter analyze && flutter test`; say whether the change needs a new app build. An app
 that pins Firebase for iOS (pasapy) also runs `fvm flutter build ios --simulator` after
 `pub upgrade`: it can rewrite `ios/…/Package.resolved`, which goes in the commit. Every app with
 an `ios/` folder builds once (`flutter build ios --no-codesign --release`): analyze passes while
-`pod install` fails. "Specs … required a higher minimum deployment target" right after a plugin
+`pod install` fails (through `ios-q run build`, like every iOS build on the Mac). "Specs … required a higher minimum deployment target", or `pod install` refusing a plugin's new pod range (posthog_flutter), right after a plugin
 bump usually means `Podfile.lock` still pins the old pod (jajotopa: Firebase 12.19.0 against the
 plugin's 12.19.3): `cd ios && pod update <Pod> --no-repo-update`, never a raised target, and
 commit `Podfile.lock`. `--no-repo-update` also gets past the CDN's "Error in the HTTP2 framing
@@ -271,7 +324,10 @@ By `deploy.target` in the inventory:
   "repos/<o>/<r>/deployments?sha=<full sha>"`, a short sha matches nothing, + statuses, or
   `vercel ls`), then the production URL and `health` answer 200. `vercel inspect <url> --logs`
   shows the pnpm and Node it used. `vercel link` (needed by `vercel env ls`) pulls a
-  `.env.local`: link a scratch folder, never the repo, and delete that file.
+  `.env.local`: link a scratch folder, never the repo, and delete that file. In a monorepo
+  with `turbo-ignore`, a docs-only push ends each project's build "Canceled": that is the
+  ignore step, not a failure. A git-less CLI deploy carries no sha: match `vercel inspect`'s
+  created time against the commit times to know what is live.
 - **dokploy**: by `deploy.local` when the inventory gives one (the project's own script or a
   Dokploy deploy, read its doc first). Otherwise the GitHub Actions run is green (`gh run watch`), the Swarm service runs the new
   image (`ssh nytojara-vps docker service ps <service> --no-trunc | head -3`), `health` is 200.
