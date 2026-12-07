@@ -17,14 +17,12 @@ GitHub Actions minute is spent.
 4. **Trust first:** `kururu-board.mjs trusted <path>`. An untrusted folder stops its agent at
    Claude Code's trust question, which only the owner answers: skip the project and list it
    under "Needs the user" ("open Claude Code in <path> once and trust it").
-   **Since kururu's KUR-583 (2026-12-06)** the loopback `/mcp` answers only the profile's live
-   Kuru conversation with its key: from an automation every `kururu-board.mjs` verb fails with
-   "that is not this profile's Kuru", and `add_card` with `run` / `start_agent` in a turn the
-   owner did not start wait for his press anyway. `add_followup` works only for an agent started
-   from a card. Until the owner decides how this run starts agents, the 2026-12-06 run started
-   each project agent as a Claude Code subagent of the coordinator (the same body, the same
-   model) and listed every card in the summary under "Cards to file". Count the agents still
-   running before starting the next.
+   **Since kururu's KUR-602 (2026-12-07)** `kururu-board.mjs` talks to `/mcp/run`, which
+   answers this run's own terminal by its key: cards are filed and run, and agents started,
+   with no press of the owner's (his yes of 2026-12-07). It works only from the automation's
+   own run, not from the agents it starts. A shell with a command and words into an agent this
+   run did not start are refused: those go to the owner's Needs. (The 2026-12-06 run, before
+   this, used Claude Code subagents instead.)
 5. **One agent per project, at most three at a time** (installs and builds share the Mac):
    - with a workspace: `kururu-board.mjs card --workspace <path> --title "Weekly apps <date>:
      <project>" --body-file <body> --run --launcher claude:claude-opus-5-5`;

@@ -1,8 +1,14 @@
 #!/usr/bin/env node
-// Board verbs for an unattended run inside kururu, over the server's loopback MCP
-// (POST http://127.0.0.1:7717/mcp?profile=<id>). An agent kururu starts has no Kuru tools of
-// its own; this is how the weekly runs make cards, hand them to agents and wait for them.
-// Node built-ins only. Nothing secret passes through it.
+// Board verbs for an automation's run inside kururu, over the server's loopback MCP for runs
+// (POST http://127.0.0.1:7717/mcp/run, kururu KUR-602). An agent kururu starts has no Kuru tools
+// of its own; this is how the weekly runs make cards, hand them to agents and wait for them.
+// kururu answers only the terminal of an automation run that is going, by the key it opened
+// that terminal with (the file named by KURURU_AGENT_KEY_FILE), and only for kururu_status,
+// cards, add_card, move_card, run_card, start_agent, wait_agent, read_agent and send_agent (to
+// agents this run started). Cards and agents need no press of the owner's: the automation is
+// his standing yes (2026-12-07). From any other terminal every verb is refused.
+// Node built-ins only. The key is read from its file for each request and sent only to kururu
+// on loopback; nothing prints it.
 //
 //   kururu-board.mjs ids                                   workspaces: id, name, root
 //   kururu-board.mjs cards [--workspace NAME] [--column C] [--card ID]
@@ -51,19 +57,24 @@ function parse(argv) {
   return { flags, rest };
 }
 
-async function profileId() {
-  if (process.env.KURURU_PROFILE) return process.env.KURURU_PROFILE;
-  const r = await fetch(`${BASE}/api/health`).catch(() => null);
-  if (!r?.ok) die("kururu is not answering on 7717");
-  const id = (await r.json())?.kuru?.profileId;
-  if (!id) die("kururu's health names no profile");
-  return id;
+/** This terminal's key, from the file kururu named for it (KURURU_AGENT_KEY in older terminals). */
+function agentKey() {
+  const file = process.env.KURURU_AGENT_KEY_FILE;
+  if (file) {
+    try {
+      const key = readFileSync(file, "utf8").trim();
+      if (key) return key;
+    } catch {
+      // Gone with its terminal, or not this sandbox's to read.
+    }
+  }
+  return process.env.KURURU_AGENT_KEY || die("no kururu agent key here: run this from the terminal of an automation's run");
 }
 
 async function call(name, args, timeoutMs = 60_000) {
-  const r = await fetch(`${BASE}/mcp?profile=${await profileId()}`, {
+  const r = await fetch(`${BASE}/mcp/run`, {
     method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "x-kururu-agent-key": agentKey() },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
     signal: AbortSignal.timeout(timeoutMs),
   });
