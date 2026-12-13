@@ -33,13 +33,21 @@ GitHub Actions minute is spent.
    The body: *"Run the security-sunday skill for <project> (SKILL.md, "Updating one
    project"), with the weekly run's rules in apps.md. The brief is briefs/<date>.md. Nobody is
    watching: never ask, decide by those rules or stop and say why. Your final message is the
-   project's report (report-template.md)."*
+   project's report (report-template.md)."* Add the brief's real path, the IOC lists, the
+   owner's allowances and limits from the automation's text, and: *"Do not file cards: list
+   each under 'Cards to file' (title and a two-line body), leaving out one already open on the
+   board."* The board script answers only this run, so the coordinator files them (step 7).
 6. **Wait** with `kururu-board.mjs wait <ids>`, again and again. A `blocked` agent is asking:
    read its screen (`read <id> --screen`) and answer from these rules (`send`), or tell it to
    decide by them or stop and report. One still working after two hours: note what its screen
-   shows, leave it running, start the next.
+   shows, leave it running, start the next. An agent that ended its turn to wait on its own
+   background job ("STATUS: working") makes `wait` return at once: leave it out of the list and
+   read its screen every ten minutes. Words that cannot wait for its turn to end (another
+   session's "hold deploys to the VPS until …") go with `send <id> --text … --now`.
 7. **Read each report** (`read <id>`). Its card goes to Done when it says done and lists
-   nothing for the owner; otherwise it stays in Review, which is the owner's Needs.
+   nothing for the owner; otherwise it stays in Review, which is the owner's Needs. File its
+   "Cards to file" with `kururu-board.mjs card --workspace <path>` (it skips a live card of the
+   same title); something only the owner can do (a leaked secret to rotate) goes to `--needs`.
 8. **Summary** to `~/Documents/Kururu/reports/weekly-apps/<YYYY-MM-DD>.md` (the Sunday summary
    of `report-template.md`). Inventory changes into the inventory file. Skill changes into these
    files, the plugin version bumped, and only those files and the IOC list committed (never
@@ -70,7 +78,9 @@ On top of `SKILL.md` "Updating one project". The project's own rules still win.
   workflow's image and starts one when there is none) is Actions too: read the script before
   running it. A project whose image only a workflow builds therefore pushes, leaves
   production as it is, and makes the card `Deploy waits: <project> deploys only through
-  Actions`, with the one command that ships it. Before a fallback builder (a build on the VPS),
+  Actions`, with the one command that ships it. Before calling last week's deploy still
+  waiting, look at `gh api repos/<o>/<r>/actions/runs`: the owner may have shipped it since.
+  Before a fallback builder (a build on the VPS),
   check it has the memory the toolchain needs now (TypeScript 7's `tsc` inside `next build`
   wants more than 4 GiB) and watch it early.
 - **Nothing to update:** no commit just for the log (a log-only commit on a branch with the

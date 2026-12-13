@@ -99,7 +99,9 @@ commands", migration rules), and a project file newer than the inventory wins ov
 stage dropped, a new push rule): follow the file and put the inventory change in your report.
 Not in the inventory yet: add it to your report (see the end of `inventory.yaml`) and keep
 going. Not a git repository: copy the manifests and lockfiles to the scratchpad before
-updating, since there is nothing to revert to.
+updating, since there is nothing to revert to, and delete those copies once the checks pass.
+A board can hold a secret someone typed into a card: if one shows while you read it, do not
+copy it anywhere, and name the card (not the secret) at the top of your report.
 
 ### 1. Start clean
 
@@ -129,8 +131,10 @@ Lockfile → manager: `pnpm-lock.yaml` pnpm, `package-lock.json` npm, `bun.lock`
 `yarn.lock` yarn. Two lockfiles: the one `packageManager` names (or the CI uses) is real;
 report the other, do not delete it unasked. Then look for `pubspec.yaml` (Flutter, often in
 `mobile/`), `go.mod`, `pyproject.toml` / `requirements*.txt`, `Package.swift`.
-Use the manager the project pins (`packageManager`): `corepack` or pnpm's own version switch
-picks it; never rewrite a lockfile with another manager or major.
+Use the manager the project pins (`packageManager`): pnpm's own version switch picks it
+(`corepack` is not on the Mac's PATH); never rewrite a lockfile with another manager or major.
+A `packageManager` hash is the hex of the npm package's sha512 integrity: `npm view pnpm@<v>
+dist.integrity | sed 's/sha512-//' | base64 -d | xxd -p | tr -d '\n'`.
 The Mac's global pnpm is 12: a pin it cannot start ("no @pnpm/exe.darwin-arm64 native binary")
 is usually a half-fetched copy (an interrupted switch): move
 `~/Library/pnpm/package-manager-store/v11/links/@pnpm/exe/<version>` aside and run `pnpm -v`
@@ -171,7 +175,8 @@ transitive advisories only the audit finds: read the audit too. Undici's batches
 are also repository-only: check its ranges by hand. A release-age check needs the registry's
 full document: the abbreviated one (`application/vnd.npm.install-v1+json`) has no `time`.
 `ioc-check.mjs` reads npm-family lockfiles only: for `uv.lock` or `requirements*.txt`, compare
-the package names with the IOC lists by hand.
+the package names with the IOC lists by hand. osv-scanner on an unpinned `requirements.txt`
+reports the lower bounds of transitive deps as if installed: noise, not findings.
 
 ### 4. Update
 
@@ -185,13 +190,18 @@ the package names with the IOC lists by hand.
   scaffold) are never updated: bump their pins by hand to match the apps. Where every pin is
   exact, `pnpm update` changes nothing direct: `node <skill>/scripts/newest.mjs name@current …`
   lists the version to take (`pnpm outdated --format json` mixes `[WARN]` lines into stdout).
+  `pnpm outdated` reads `node_modules`: in a checkout not installed since the last pull, run
+  `pnpm install --frozen-lockfile` first or it lists last week's versions.
 - **Sets move together.** Packages released as a set get one version by hand: every `@trpc/*`
   (including `@trpc/react-query`, deprecated after 11.28.5 so `outdated` stops there),
   `@tiptap/*`, and `@types/react` in every workspace package (a hoisted old copy fails with
   "`Ref<X>` is not assignable to `Ref<X>`"). Expo apps take the versions in
-  `expo@<v>/bundledNativeModules.json`, not each package's latest; `npx expo install --check`
-  confirms, a project-pinned `@expo/fingerprint` stays on the one `expo` depends on, and
-  packages the SDK pins are "held", not "left". Any native module bump means a new dev client
+  `expo@<v>/bundledNativeModules.json` of the installed, age-checked `expo`, not each package's
+  latest. `npx expo install --check` asks Expo's API for the newest SDK patch whatever its age
+  (expo 58.1.3 at 40 hours): what it wants that is under 48 hours old is "held", not work.
+  A project-pinned `@expo/fingerprint` that the project leaves out of `expo install` on purpose
+  keeps its pin; otherwise it follows the one `expo` depends on. Packages the SDK pins are
+  "held", not "left". Any native module bump means a new dev client
   and a store build: say so. A stripe-node minor can move its pinned API version, which fails
   typecheck where the code pins `apiVersion` (`stripe@<v>/cjs/apiVersion.js`): an "Update
   blocked" card, not a fix.
@@ -208,13 +218,18 @@ the package names with the IOC lists by hand.
 - **Transitive CVE with no fixed parent:** an override (`overrides` in `pnpm-workspace.yaml` or
   `pnpm.overrides`; npm `overrides`) to the fixed version, with a comment naming the CVE. Remove
   overrides that are no longer needed. A parent that is unmaintained but never loads the
-  vulnerable package can get a scoped override (`"<parent>>esbuild": ^0.25.12`).
+  vulnerable package can get a scoped override (`"<parent>>esbuild": ^0.25.12`). An override
+  follows its parent's major: when the parent moves to a new major of the package (wrangler
+  4.173 to undici 8), an override still pinned to the old major forces it back; point it at the
+  new major's fixed version.
 - **Read the audit's paths after updating.** `pnpm update` keeps a transitive version its
   parent's range still allows (fast-uri 3.1.7 under ajv) and a peer it once auto-installed
   (next 16.3.5 under better-auth, an optional peer). A temporary override, `pnpm install`,
   remove it, `pnpm install` again moves the first and drops the second, with no override left.
   A peer pnpm installed by itself that the override does not move: add it as a direct
-  dependency for one install, then remove it. `pnpm update -r --depth Infinity <names>`
+  dependency for one install, then remove it (an Expo app's `@react-native/metro-config`
+  pulled to 0.89 next to react-native 0.88: a temporary override did not hold on pnpm 12.29).
+  `pnpm update -r --depth Infinity <names>`
   refreshes transitive packages without touching direct versions. A new optional peer that
   pnpm resolves from another workspace member (React Native pulled into a web app) is cut with
   a `'<pkg>>peer': '-'` override.
@@ -263,6 +278,9 @@ when the line is EOL): `.nvmrc` / `.node-version` / `.tool-versions`, `engines.n
 reads its Node major from it, or from the project settings), each Dockerfile `FROM node:…`
 (a major-only tag such as `node:24-bookworm-slim` gets the patch on a rebuild with `--pull`;
 an exact tag must be edited), `node-version` in `.github/workflows/*`, and Bun's version if pinned.
+An image built by `docker/build-push-action` without `pull: true` keeps a cached base, so a
+floating tag never moves: add it. When the deploy cannot run here, a local `docker build --pull`
+(OrbStack) and `node --version` in the image check the new pins in about a minute.
 
 ### 6. Check
 
@@ -271,16 +289,22 @@ an exact tag must be edited), `node-version` in `.github/workflows/*`, and Bun's
 and list it. When a framework moved (Next, React, Vite, TanStack, Electron) or you are unsure,
 start the dev server, load two or three pages (`curl -fsS` or a headless browser), and stop it.
 Never `next start` a local build of an app with `.env.production`: it talks to production. Use
-the dev script on a port nobody else uses (a site gate set to empty for gated pages). A
+the dev script on a port nobody else uses (a site gate set to empty for gated pages), and build
+in a worktree with CI's dummy env, not a copied `.env.production` (prerender reads it). Since
+Next 16.5.1 the dev server writes a `nextjs-agent-upgrade` block into `AGENTS.md`: commit or
+drop it by the project's rule. Where one package has known typecheck failures, run turbo with
+`--continue`, or the stop hides the other packages' results. A
 monorepo whose packages typecheck against each other's built `dist` needs `build` before
 `typecheck` in a fresh worktree. Run `expo lint` only where an ESLint config is tracked: in a
 project without one it writes one and adds packages. A dependency-free SwiftPM project is
 `swift build` and `swift test`, with the toolchain version logged. Before a better-auth bump,
 compare `getAuthTables({ plugins })` from `better-auth/db` between the two versions: equal
-tables mean no migration. A pg-boss minor: on the scratch database start the old version
+tables mean no migration (`@better-auth/mcp` needs `resource: "<url>"` or it throws and its
+tables drop out silently; `admin({})` without the app's `adminRoles`). A pg-boss minor: on the scratch database start the old version
 (`createRequire('<main checkout>/package.json')`), create the queues and send a job, then start
 the new build and check `pgboss.version` and that the job completes.
-Flutter: `flutter analyze && flutter test`; say whether the change needs a new app build. An app
+Flutter: `flutter analyze && flutter test` (no `test/` folder: skip it and report "no tests");
+say whether the change needs a new app build. An app
 that pins Firebase for iOS (pasapy) also runs `fvm flutter build ios --simulator` after
 `pub upgrade`: it can rewrite `ios/…/Package.resolved`, which goes in the commit. Every app with
 an `ios/` folder builds once (`flutter build ios --no-codesign --release`): analyze passes while

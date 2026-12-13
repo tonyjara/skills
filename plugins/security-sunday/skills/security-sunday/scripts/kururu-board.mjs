@@ -18,7 +18,8 @@
 //   kururu-board.mjs agent --workspace NAME --cwd DIR --prompt-file F [--launcher L] [--name N]
 //   kururu-board.mjs wait AGENT... [--timeout S]           done | blocked | exited | nothing (S: any length)
 //   kururu-board.mjs read AGENT [--screen]
-//   kururu-board.mjs send AGENT --text T
+//   kururu-board.mjs send AGENT --text T [--now]          --now types it in between the agent's tool
+//                                                          calls (urgent); otherwise when its turn ends
 //   kururu-board.mjs move (--needs | --workspace NAME) CARD COLUMN
 //   kururu-board.mjs trusted DIR                         whether Claude Code trusts DIR (an agent
 //                                                          started in an untrusted folder stops at the
@@ -193,7 +194,7 @@ async function main() {
     }
     case "send": {
       if (!rest[0] || !flags.text) die("send needs an agent id and --text");
-      console.log(await call("send_agent", { agent: rest[0], text: flags.text }));
+      console.log(await call("send_agent", { agent: rest[0], text: flags.text, ...(flags.now ? { when: "now" } : {}) }));
       return;
     }
     case "move": {
