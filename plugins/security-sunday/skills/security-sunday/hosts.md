@@ -110,7 +110,10 @@ way in and test it:
    rules allow (`pgvector/pgvector:pg18-trixie` on `nytojara-vps`; pull it to get the new
    minor), check `postgres --version` and a query through each endpoint. Where the host's page
    says the image is pinned by digest, pulling changes nothing that runs: read
-   the new digest (`docker image inspect <tag> --format '{{json .RepoDigests}}'`), set
+   the new digest (`docker image inspect <tag> --format '{{json .RepoDigests}}'`) and what it
+   carries (`docker run --rm --network none --entrypoint sh <tag>@sha256:<new> -c 'postgres
+   --version; dpkg -l | grep -i pgvector'`): an extension major (pgvector 1.0.0 on 2026-12-08)
+   needs `ALTER EXTENSION … UPDATE` and its notes, so it is a card, not a weekly bump. Then set
    `<tag>@sha256:<new>` in Dokploy (`postgres.update`, which only saves), then change only the
    service's image (`docker service update --detach=false --image <tag>@sha256:<new> <service>`),
    every pinned Postgres on the host, one at a time. The host's runbook has the steps
@@ -161,7 +164,7 @@ The owner, on the host, from a copy of that file with `<user>` filled in:
 `sudo visudo -cf ./91-weekly-pacman && sudo install -m 0440 -o root -g root ./91-weekly-pacman
 /etc/sudoers.d/`. Taken back with `sudo rm /etc/sudoers.d/91-weekly-pacman`. A later file
 wins over the distribution's `wheel` line, so the number stays above it. Installed when
-`sudo -n -l | grep -q 'OMARCHY_UPDATE_PACMAN=1 /usr/bin/pacman -Syu'` succeeds.
+`sudo -n -l | grep -qF 'OMARCHY_UPDATE_PACMAN\=1 /usr/bin/pacman -Syu'` succeeds (`sudo -l` escapes the `=`).
 
 ## Home Assistant OS and Debian box VMs
 

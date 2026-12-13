@@ -1,0 +1,33 @@
+# Security Sunday 2026-12-13: curated npm IOCs for incidents published 2026-12-06 .. 2026-12-13.
+# The full GitHub malware feed since 2026-12-06 is in ~/.cache/security-sunday/2026-12-13-gh-malware.txt
+# (scripts/ioc-fetch.sh). Use both lists, plus 2026-12-06-iocs.txt and 2026-10-25-iocs.txt.
+# No new large npm worm or mass maintainer compromise was reported in this window.
+
+# GHAPPIER loader: hijacked maintainer account published 0.2.21 through the project's release workflow
+# (incident 2026-09-09, about 35 minutes as latest; 0.2.20 was a broken attempt). GitHub record filed 2026-12-07.
+# Sources: GHSA-9jm3-mgww-9x75, OSSF MAL-2026-21174,
+# https://www.cloudsek.com/blog/ghappier-malware-loader-npm-supply-chain-attack
+@dforge-core/dforge-mcp@0.2.21
+
+# GitHub malware advisories naming exact versions of established packages (2026-12-06 .. 12-13); cause not published.
+# The packages are still live with later clean versions.
+# Sources: GHSA-pjv5-28mq-jqcv, GHSA-3wpg-gp42-hjj5, GHSA-62pc-p5p9-w6h8, GHSA-xxqg-p4jr-fqxx,
+# GHSA-r366-6p3p-3qhw, GHSA-76h5-c8qf-952r, GHSA-pwmf-wpm2-3jgm, GHSA-vgm6-55gw-5g7r, GHSA-xvpp-4q24-p64r
+@swc/anyformat-image-win32-ia32-msvc@0.2.0
+@rstackjs/cli-win32-ia32-msvc@0.10.0
+@superbased/observer-linux-arm64@1.40.0
+watchmen-cli-win32-x64@3.2.1
+@highflame/overwatch-linux-x64@2.4.0
+@undefineds.co/xpod-darwin-arm64@0.4.38
+@zebbern/hacktricks-mcp@0.3.2
+@zebbern/hacktricks-mcp@0.3.6
+@zebbern/hacktricks-mcp@0.3.8
+@crewx/doc@0.9.1-dev.9
+@yoonseoklee/lac@1.4.2
+
+# Graphalgo-linked look-alike graph libraries with an encrypted second-stage loader (record 2026-12-07)
+# Sources: GHSA-c2xc-m4xw-qghj, https://research.jfrog.com/post/equation-of-compromise
+graphcore-js
+
+# Ongoing waves in the full feed (not repeated here): Baileys / WhatsApp forks (*-baileys, @*/baileys),
+# pirated-content lure packages, dependency-confusion squats at 99.x, credential-collecting postinstall probes.

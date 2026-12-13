@@ -37,6 +37,9 @@ OrbStack runs Docker, Flutter comes from fvm (`~/fvm`).
   with `pnpm self-update <v>` and `pnpm add -g vercel@<v>`. On 2026-12-06 pnpm 12's `update -g`
   also moved 14 old packages from the legacy `~/Library/pnpm/global/5` into `global/v11` (astro
   3, eslint 8, firebase-tools 12…), onto the PATH; compare `pnpm ls -g` before and after.
+  `update -g` also takes releases younger than 48 hours (pnpm's own default is one day:
+  aws-cdk-lib 2.279.0 at 43 h on 2026-12-13): check each changed version's date
+  (`npm view <pkg> time --json`) and `pnpm add -g <pkg>@<previous>` the young ones.
 - **Bun**: from the `oven-sh/bun` tap, which brew no longer trusts, and self-updated since:
   `bun upgrade`, then `bun --version`.
 - **Infrastructure tools** (Tailscale, gh, Stripe CLI, Claude Code, Codex, OrbStack and the

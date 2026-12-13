@@ -27,7 +27,9 @@ Never, in this run. Each becomes a card in the owner's Needs (below):
 - `sudo` with a password: a host without the passwordless rule is "needs a sudo window".
 
 Secrets only through the vault (`vault run --secret ITEM=VAR -- …`). A key that is only in the
-Keychain is not used: report it.
+Keychain is not used: report it. The vault may wait for the owner to allow a key in the run's
+workspace and refuse after five minutes (the Dokploy keys, 2026-12-13): fetch what a step needs
+(Traefik's `readTraefikEnv`) before its first change, so a refusal leaves nothing half done.
 
 ## Before the first host
 
@@ -66,12 +68,15 @@ Keychain is not used: report it.
    `backup.listBackupFilesByBackupId`; read the release notes and every linked PR on backups:
    a release that moves where backups land (v0.31.8 put custom prefixes first) waits for a
    card, since the host's monitor and restore check read those folders; take the newest release
-   before it instead. `docker service update --detach=false --image dokploy/dokploy:vX dokploy`,
+   before it instead. Also read the Dokploy issues opened since the release for backup
+   regressions: v0.31.9–v0.31.11 crash the whole Dokploy process on a failed scheduled backup
+   (#6304, 2026-12), so the VPS stayed on v0.31.8. `docker service update --detach=false --image dokploy/dokploy:vX dokploy`,
    not the API's `settings.updateServer`, which takes the `latest` tag; then
    `dokploy.yml` still has `tailnet-only`), then Traefik, a minor included (section 4's dry
    run and diff), then infrastructure images (PgBouncer by its test-first recipe; Postgres
    within its major only with the day's backup present; a digest-pinned Postgres moves its
-   pin by hand, `hosts.md` section 5, step 3). Dokploy's own Postgres follows
+   pin by hand, `hosts.md` section 5, step 3, after checking what the new digest carries: on
+   2026-12-08 `pg18-trixie` moved to pgvector 1.0.0, an extension major, which is a card). Dokploy's own Postgres follows
    Dokploy, never by hand. Images whose compose lives in a project's repo (the host's page
    says which): a bump is a card on that project's board unless a CVE needs it now.
    **Release age:** a Dokploy, Traefik, Tailscale or image release younger than 48 hours waits
@@ -87,12 +92,13 @@ The Deck has its own page; the rest follows "Arch hosts" in `hosts.md`.
 
 1. Read-only: `checkupdates`, the running kernel against the installed one, `systemctl
    --failed`, the Arch news since the last report (`curl -s https://archlinux.org/feeds/news/`).
-2. `sudo -n -l | grep -q 'OMARCHY_UPDATE_PACMAN=1 /usr/bin/pacman -Syu'` succeeds only when the owner
+2. `sudo -n -l | grep -qF 'OMARCHY_UPDATE_PACMAN\=1 /usr/bin/pacman -Syu'` succeeds only when the owner
    installed the passwordless rule (`hosts.md`, "The pacman rule"). Without it: "needs a sudo window", the
    pending count and the kernel in the report, nothing applied. Never use a sudo password. The
    first rule (2026-12-03) had a bare `pacman -Syu`: Omarchy 4's `00-omarchy-update-guard.hook`
    (AbortOnFail) refuses that unless `OMARCHY_UPDATE_PACMAN=1` is set, and sudo drops the
-   environment, so with that rule nothing can be applied either (2026-12-06).
+   environment, so with that rule nothing can be applied either (2026-12-06). `sudo -l` prints the
+   `=` as `\=`: a grep for `PACMAN=1` misses an installed rule (2026-12-13).
 3. With it, and no news item asking for a manual step (that is a card, and no upgrade):
    `sudo -n /usr/bin/pacman -Sy --needed --noconfirm archlinux-keyring`, then exactly
    `sudo -n /usr/bin/env OMARCHY_UPDATE_PACMAN=1 /usr/bin/pacman -Syu --noconfirm --overwrite
@@ -105,8 +111,9 @@ The Deck has its own page; the rest follows "Arch hosts" in `hosts.md`.
    Dokploy from v0.31.5 no longer restarts Traefik at boot: a reboot card's checks include
    "Traefik answers". A new kernel, systemd, glibc or Docker → reboot card with the page's
    reboot checks in its body.
-5. User-level tools without sudo: Claude Code is a mise tool there (`mise ls`): `mise
-   upgrade claude`; elsewhere `claude update`. A kururu child is updated
+5. User-level tools: Claude Code is the `claude-code` pacman package on the Omarchy hosts since
+   2026-12 (`pacman -Qo /usr/bin/claude`), so the upgrade above moves it; elsewhere `claude update`.
+   A kururu child is updated
    by kururu's own flow, not here: report its version.
 
 ## Debian box VMs
