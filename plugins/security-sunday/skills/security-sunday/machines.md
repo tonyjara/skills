@@ -28,8 +28,9 @@ Never, in this run. Each becomes a card in the owner's Needs (below):
 
 Secrets only through the vault (`vault run --secret ITEM=VAR -- …`). A key that is only in the
 Keychain is not used: report it. The vault may wait for the owner to allow a key in the run's
-workspace and refuse after five minutes (the Dokploy keys, 2026-12-13): fetch what a step needs
-(Traefik's `readTraefikEnv`) before its first change, so a refusal leaves nothing half done.
+workspace and refuse after five minutes (the Dokploy keys, 2026-12-13; the owner then allowed them
+for the run's workspace, always): fetch what a step needs (Traefik's `readTraefikEnv`) before its
+first change, so a refusal leaves nothing half done.
 
 ## Before the first host
 
