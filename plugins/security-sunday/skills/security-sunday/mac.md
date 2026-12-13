@@ -24,6 +24,9 @@ OrbStack runs Docker, Flutter comes from fvm (`~/fvm`).
   leaving out any whose new version is lower than the installed one (openssl@3 3.6 → 3.5 on
   2026-12-01 and 12-06), and `brew pin` that one for the run (`brew unpin` after): `brew upgrade`
   also upgrades outdated dependencies, which would take it back anyway.
+  Run each `brew upgrade` under a time limit (`perl -e 'alarm shift; exec @ARGV' 1200 brew upgrade …`):
+  on 2026-12-13 Homebrew 7.0.21-36 hung in its bottle-verification sandbox with no progress, and
+  its download workers outlive the parent (stop the ones your run started, by PID). Then a card.
   A cask from an untrusted tap is listed, not forced. Casks: `brew upgrade --cask` for the
   ones not open right now; list the rest for the user. Then `brew cleanup` by hand only: the
   weekly Machines run deletes nothing, so it leaves the cleanup for the owner. While openssl@3
