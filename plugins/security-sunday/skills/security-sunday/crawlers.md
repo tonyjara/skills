@@ -39,10 +39,10 @@ The policy is enforced in two places, and both carry the same list:
   The user agents are needed as well as the category: CCBot, Bytespider and Amazonbot come from
   addresses Cloudflare does not verify. robots.txt stays readable so a blocked bot can read why.
   The rule is on DNS-only zones too, so it already holds if one of them is later proxied.
-- **Every app's robots.txt** disallows the list with `/`. pasapy, jajotopa, the three landings,
-  fastermenu and subignite do it in `robots.ts`; holapy, platypost's landing and kururu's site in
-  `public/robots.txt`; bytetify in `next-sitemap.config.js` (its robots.txt is generated at
-  build). A new site gets the same group.
+- **Every app's robots.txt** disallows the list with `/`: Next.js apps and the landings in
+  `robots.ts`, static or Vite sites in `public/robots.txt`, a site on next-sitemap in
+  `next-sitemap.config.js` (its robots.txt is generated at build). The inventory says which is
+  which. A new site gets the same group.
 
 ## 1. Cloudflare, every zone
 
