@@ -77,7 +77,8 @@ link, the severity, the fixed version and "affects us: where / no". Sources, eac
   Then build the full feed for this Mac's agents (large, not committed):
   `scripts/ioc-fetch.sh <last brief date> <GHSA ids of hijacked real packages> >
   ~/.cache/security-sunday/<date>-gh-malware.txt` (a few minutes).
-- Servers: PostgreSQL security page, Ubuntu USNs for noble, Docker / containerd / runc,
+- Servers: PostgreSQL security page, PgBouncer release notes, Ubuntu USNs for noble, Docker /
+  containerd / runc (runc's own release notes: its fixes reach Docker's repo days later),
   Traefik and Dokploy GitHub advisories, OpenSSH release notes, Tailscale security bulletins.
 - Mac: Apple security releases, Claude Code, Codex, gh, Stripe CLI release notes.
 
@@ -147,7 +148,8 @@ repo's `.nvmrc` names on first use and blocks on the store lock for minutes mean
 skill's scripts from the skill folder with the repo path as an argument, and start the first
 `node --version` in the repo in the background. Go: the Mac's Homebrew Go can be a minor ahead
 of the project's `go` line; with no `toolchain` line in `go.mod`, run its checks with
-`GOTOOLCHAIN=go<pinned>`. `ios-q` is not on the PATH: it is
+`GOTOOLCHAIN=go<pinned>`; after `go get`, run `go mod tidy` without `GOFLAGS=-mod=mod`, or go.sum
+keeps extra lines and `go mod tidy -diff` fails. `ios-q` is not on the PATH: it is
 `<skills checkout>/plugins/expo-ios-agents/skills/expo-ios-agents/scripts/ios-q`.
 
 ### 3. Audit, before changing anything
@@ -175,8 +177,10 @@ transitive advisories only the audit finds: read the audit too. Undici's batches
 are also repository-only: check its ranges by hand. A release-age check needs the registry's
 full document: the abbreviated one (`application/vnd.npm.install-v1+json`) has no `time`.
 `ioc-check.mjs` reads npm-family lockfiles only: for `uv.lock` or `requirements*.txt`, compare
-the package names with the IOC lists by hand. osv-scanner on an unpinned `requirements.txt`
-reports the lower bounds of transitive deps as if installed: noise, not findings.
+the package names with the IOC lists in a short `python3 -I` script (a zsh `for` over
+`${(f)…}` stops at Claude Code's safety prompt, which nobody answers in an unattended run).
+osv-scanner on an unpinned `requirements.txt` reports the lower bounds of transitive deps as if
+installed: noise, not findings.
 
 ### 4. Update
 
@@ -185,8 +189,15 @@ reports the lower bounds of transitive deps as if installed: noise, not findings
   style: exact stays exact, `^` stays `^`. npm: `npm update` + `npm outdated`; bun:
   `bun update` + `bun outdated` (at a bun workspace root, `bun update` moves transitive
   packages but leaves the workspaces' direct ones: set those in each `package.json` and
-  `bun install`). `pnpm update -r` rewrites major-only ranges (`^4` becomes
-  `^4.3.3`): put them back. Folders outside the workspace that get copied (a `templates/`
+  `bun install`; `bun outdated` shows an exact pin with Update = Current: read Latest and age it
+  with `newest.mjs`). `pnpm update -r` rewrites major-only ranges (`^4` becomes `^4.3.3`) and
+  `link:./vendor/…` to `link:vendor/…`: put them back. On pnpm 12 the lockfile holds two YAML
+  documents: when `pnpm install` then says "Already up to date" and `--frozen-lockfile` fails
+  "specifiers don't match", edit the `specifier:` lines of the second document's `importers:`
+  by hand. A patched dependency with a newer in-range version fails `pnpm update` with
+  ERR_PNPM_UNUSED_PATCH: dry-run the patch on the new tarball (`patch -p1 --dry-run`), rename
+  it, update `patchedDependencies` and the specifier, then update. A paused app in the
+  workspace keeps its ranges: `--filter '!<app>'`. Folders outside the workspace that get copied (a `templates/`
   scaffold) are never updated: bump their pins by hand to match the apps. Where every pin is
   exact, `pnpm update` changes nothing direct: `node <skill>/scripts/newest.mjs name@current …`
   lists the version to take (`pnpm outdated --format json` mixes `[WARN]` lines into stdout).
@@ -205,8 +216,8 @@ reports the lower bounds of transitive deps as if installed: noise, not findings
   and a store build: say so. A stripe-node minor can move its pinned API version, which fails
   typecheck where the code pins `apiVersion` (`stripe@<v>/cjs/apiVersion.js`): an "Update
   blocked" card, not a fix.
-- pnpm 12 prints "Packages awaiting approval: … skills" for packages that ship agent skills:
-  approve none, like build scripts.
+- pnpm 12 prints "Packages awaiting approval: … skills" for packages that ship agent skills
+  (@trpc/*, posthog-js, expo-sqlite): approve none, like build scripts.
 - **Vendored copies keep their old version strings.** Next 16.4.3 bundles React as
   `19.3.0-canary-…` with the 19.3.1 fix inside: check for the fixed code, not the version.
 - **Majors** only when a CVE is fixed only in the new major, or when the change is trivial
@@ -228,7 +239,8 @@ reports the lower bounds of transitive deps as if installed: noise, not findings
   remove it, `pnpm install` again moves the first and drops the second, with no override left.
   A peer pnpm installed by itself that the override does not move: add it as a direct
   dependency for one install, then remove it (an Expo app's `@react-native/metro-config`
-  pulled to 0.89 next to react-native 0.88: a temporary override did not hold on pnpm 12.29).
+  pulled to 0.89 next to react-native 0.88, after `pnpm update` or `pnpm add` of an SDK set: a
+  temporary override did not hold on pnpm 12.29-12.30).
   `pnpm update -r --depth Infinity <names>`
   refreshes transitive packages without touching direct versions. A new optional peer that
   pnpm resolves from another workspace member (React Native pulled into a web app) is cut with
@@ -258,7 +270,8 @@ reports the lower bounds of transitive deps as if installed: noise, not findings
   the report and apply the rule by hand: skip versions newer than 48 hours. Flutter:
   `flutter pub upgrade --dry-run`, each changed version's `published` from
   `https://pub.dev/api/packages/<name>`, then `flutter pub upgrade <all but the young ones>`.
-  Python with uv: `uv lock --upgrade`, `uv sync --locked --python <current 3.x>`; install an
+  Python with uv: `uv lock --upgrade` also takes majors, so `uv lock -P <pkg> …` for the patch
+  and minor ones only, then `uv sync --locked --python <current 3.x>`; install an
   interpreter with `uv python install --no-bin` (without it, a `python3.x` link in
   `~/.local/bin` takes over the Mac's PATH).
 - **Install scripts:** pnpm 10+ blocks dependency build scripts; do not add a package to
@@ -291,18 +304,24 @@ start the dev server, load two or three pages (`curl -fsS` or a headless browser
 Never `next start` a local build of an app with `.env.production`: it talks to production. Use
 the dev script on a port nobody else uses (a site gate set to empty for gated pages), and build
 in a worktree with CI's dummy env, not a copied `.env.production` (prerender reads it). Since
-Next 16.5.1 the dev server writes a `nextjs-agent-upgrade` block into `AGENTS.md`: commit or
-drop it by the project's rule. Where one package has known typecheck failures, run turbo with
+Next 16.5.1 the dev server writes a `nextjs-agent-upgrade` block into `AGENTS.md`, which an agent
+under kururu cannot revert (AGENTS.md writes are the owner's): start the dev server in your
+worktree, never the main checkout, so the block goes with the worktree. Start it with the
+project's own dev script and flags (`--turbopack` where it uses it: plain `next dev` can 500
+every page). Where one package has known typecheck failures, run turbo with
 `--continue`, or the stop hides the other packages' results. A
 monorepo whose packages typecheck against each other's built `dist` needs `build` before
 `typecheck` in a fresh worktree. Run `expo lint` only where an ESLint config is tracked: in a
 project without one it writes one and adds packages. A dependency-free SwiftPM project is
 `swift build` and `swift test`, with the toolchain version logged. Before a better-auth bump,
-compare `getAuthTables({ plugins })` from `better-auth/db` between the two versions: equal
-tables mean no migration (`@better-auth/mcp` needs `resource: "<url>"` or it throws and its
-tables drop out silently; `admin({})` without the app's `adminRoles`). A pg-boss minor: on the scratch database start the old version
+compare `getAuthTables({ plugins })` from `better-auth/db` between the two versions, with the
+app's own plugins: equal tables mean no migration (`@better-auth/mcp` needs `resource: "<url>"`
+or it throws and its tables drop out silently; `admin({})` without the app's `adminRoles`; read
+the version from `node_modules/better-auth/package.json` on disk, since its `package.json` is
+not exported). A pg-boss minor: on the scratch database start the old version
 (`createRequire('<main checkout>/package.json')`), create the queues and send a job, then start
-the new build and check `pgboss.version` and that the job completes.
+the new build and check `pgboss.version` and that the job completes (`pgboss.bam` at `pending`
+right after start is its background index build, not a failure).
 Flutter: `flutter analyze && flutter test` (no `test/` folder: skip it and report "no tests");
 say whether the change needs a new app build. An app
 that pins Firebase for iOS (pasapy) also runs `fvm flutter build ios --simulator` after
@@ -321,7 +340,9 @@ Podfile sets anything, keep CocoaPods: `flutter: config: enable-swift-package-ma
 
 An update that migrates a database when it starts (pg-boss minors move its schema; a package's
 own migrations) is checked against a scratch database (`createdb <name>_ss_<date>`, migrate,
-seed, run, drop it), never the shared dev database the other branches use. Say in the PR what
+seed, run, drop it), never the shared dev database the other branches use. Point every database
+variable the app reads at it (`DIRECT_URL` and the like, not only `DATABASE_URL`) and check with
+a table count on the scratch database before the first run. Say in the PR what
 migrates and what the next agent runs after the merge.
 
 Electron apps: on a slow link electron-builder's download of the Electron zip times out after
@@ -363,6 +384,9 @@ A project that moved off Vercel may still have its old Vercel project serving th
 to anyone who asks Vercel's IP, with an unpatched build: `curl --resolve
 <domain>:443:76.76.21.21 https://<domain>/<health>`. If it answers, patch it too
 or ask the user to delete that project (pasapy's was, on 2026-10-25).
+The other way round, a retired project whose Vercel project is gone can leave DNS pointing at Vercel, which another
+account can claim: ask the zone's nameserver (`dig @<ns> <name> +norec`, and a random subdomain
+for a wildcard) and put any record still pointing at a shared host under "Needs the user".
 
 A domain that moved (a cutover, a host newly proxied by Cloudflare, a new firewall or bot
 setting) is checked with `crawlers.md` right after the move. The proof is Cloudflare's log of
