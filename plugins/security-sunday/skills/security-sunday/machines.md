@@ -92,7 +92,9 @@ first change, so a refusal leaves nothing half done.
 The Deck has its own page; the rest follows "Arch hosts" in `hosts.md`.
 
 1. Read-only: `checkupdates`, the running kernel against the installed one, `systemctl
-   --failed`, the Arch news since the last report (`curl -s https://archlinux.org/feeds/news/`).
+   --failed`, the Arch news since the last report (`curl -s https://archlinux.org/feeds/news/`),
+   and every Node on the host (`~/.local/share/mise/shims/node -v`, `/usr/bin/node -v`) against the
+   brief: Arch can lag a Node security release by days (26.15.1, 2026-12), and a mise copy is a card.
 2. `sudo -n -l | grep -qF 'OMARCHY_UPDATE_PACMAN\=1 /usr/bin/pacman -Syu'` succeeds only when the owner
    installed the passwordless rule (`hosts.md`, "The pacman rule"). Without it: "needs a sudo window", the
    pending count and the kernel in the report, nothing applied. Never use a sudo password. The
@@ -125,7 +127,8 @@ console. Debian security comes by unattended-upgrades inside. Send the command b
 and decode it on the host before building the JSON (quotes in a heredoc break it); poll
 `guest-exec-status` until `exited`; give `apt-get upgrade` a few minutes.
 
-1. Read: `/etc/debian_version`, `apt-get -s upgrade`, unattended-upgrades active and its log,
+1. Read: `/etc/debian_version`, `apt-get -s upgrade`, unattended-upgrades active and its log, the box
+   user's Node (`ls /box/home/.local/share/mise/installs/node`; its update is the box's own, a card),
    `/var/run/reboot-required`, `systemctl --failed`.
 2. `apt-get update` then `apt-get -y upgrade` under `systemd-run --wait`, logged in the guest.
 3. As the box's user: `runuser -u box -- env HOME=/box/home XDG_RUNTIME_DIR=/run/user/1001
@@ -143,7 +146,8 @@ Over ssh, with the `ha` CLI. Its automations and config are never touched.
    report; then `ha core update --backup`, then `ha core check` and `ha core info` until it runs
    (a minute or two of restart), and no config entry left unloaded
    (`/api/config/config_entries/entry`).
-3. Apps with an update: `ha apps update <slug> --backup`, the ones that carry this ssh path
+3. Apps with an update: `ha apps update <slug> --backup` (it takes only the newest release: when that
+   one is younger than 48 hours the app waits, even if an older update would qualify), the ones that carry this ssh path
    (Tailscale, Terminal & SSH) last; reconnect for up to five minutes after each.
 4. Supervisor updates itself. An HAOS update → card (it reboots the Pi).
 
