@@ -8,7 +8,11 @@ GitHub Actions minute is spent.
 ## The coordinator
 
 1. **Wait for the morning.** `~/Documents/Kururu/reports/weekly-machines/<today>.md` exists.
-   Not yet: look every ten minutes for up to two hours, then go on and say so.
+   Not yet: look every ten minutes for up to two hours, then go on and say so. A run kururu
+   restarts late (the Mac was offline: both automations ended on "Can't reach the API server")
+   may start beside the Machines run: the same wait holds.
+   A 404 or `DEPLOYMENT_NOT_FOUND` on a project is read against its board and
+   `docs/shutdown-inventory.md` first: a retired project goes to `skip` in the inventory.
 2. **The brief:** this morning's, `~/Documents/Kururu/reports/security-briefs/<date>.md`,
    written by the Machines run. Missing: write it there, by `SKILL.md` "Writing the brief",
    with the IOC lists.
@@ -43,13 +47,19 @@ GitHub Actions minute is spent.
    shows, leave it running, start the next. An agent that ended its turn to wait on its own
    background job ("STATUS: working") makes `wait` return at once: leave it out of the list and
    read its screen every ten minutes. Words that cannot wait for its turn to end (another
-   session's "hold deploys to the VPS until …") go with `send <id> --text … --now`.
-7. **Read each report** (`read <id>`). Its card goes to Done when it says done and lists
-   nothing for the owner; otherwise it stays in Review, which is the owner's Needs. File its
+   session's "hold deploys to the VPS until …") go with `send <id> --text … --now`. A Claude
+   Code permission prompt ("Do you want to proceed?") is the owner's: kururu holds a `send` while
+   it shows, and Claude Code declines it by itself after two minutes, so wait that out.
+7. **Read each report** (`read <id>`). Kuru moves its card (`move` to Done is refused): one that
+   says done and lists nothing for the owner goes to Done; otherwise it stays in Review, which
+   is the owner's Needs. File its
    "Cards to file" with `kururu-board.mjs card --workspace <path>` (it skips a live card of the
    same title); something only the owner can do (a leaked secret to rotate) goes to `--needs`.
 8. **Summary** to `~/Documents/Kururu/reports/weekly-apps/<YYYY-MM-DD>.md` (the Sunday summary
-   of `report-template.md`). Inventory changes into the inventory file. Skill changes into these
+   of `report-template.md`). Inventory changes into the inventory file. kururu holds each edit of
+   the inventory and of `SKILL.md` for the owner's yes and refuses a fourth while three wait: put
+   all of the inventory's in one Write of the whole file (Read it whole first), `SKILL.md`'s in
+   one Edit, and list in the summary what is still held. Skill changes into these
    files, the plugin version bumped, and only those files and the IOC list committed (never
    the brief: it names our projects), pushed, then `git pull --ff-only`. The push hook refuses
    our names: write the skill generically and reword when it refuses. A file that already held someone's uncommitted edits
