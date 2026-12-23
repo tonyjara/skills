@@ -27,6 +27,8 @@ only the checkout.
 | `scripts/ioc-check.mjs` | Finds IOC entries in every lockfile of a repo (pnpm, npm, bun, yarn), installs nothing |
 | `scripts/newest.mjs` | Newest version of each package in its own major, and the newest one past the 48-hour release age |
 | `scripts/ioc-fetch.sh` | Builds an IOC list from GitHub's npm malware advisories since a date, plus named GHSAs |
+| `scripts/drizzle-snapshots.mjs` | Counts the tracked Drizzle snapshots per migrations folder of each repo given, read-only (`apps.md`, "Drizzle snapshots") |
+| `scripts/drizzle-generate.mjs` | Copied into a project: `drizzle-kit generate` that keeps only the newest snapshot |
 | `scripts/kururu-board.mjs` | Cards, agents and waits through kururu's loopback MCP, for a run kururu started |
 
 ## The inventory

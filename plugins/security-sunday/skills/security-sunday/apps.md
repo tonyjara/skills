@@ -114,9 +114,48 @@ On top of `SKILL.md` "Updating one project". The project's own rules still win.
   `health` URL answers 200. No `health`: the home page answers 200. Loopback only: the `docker
   exec` check its `health` key gives. A failed deploy: the project's rollback,
   then a card.
+- **Piled-up Drizzle snapshots** (the owner's yes, 2026-12-22): "Drizzle snapshots" below.
 - **Electron apps:** the run commits and pushes; a new Mac
   release is a card only when an Electron or Chromium CVE is fixed, never built here.
 - **Mobile app store builds are never made.** Say whether the update needs one.
+
+## Drizzle snapshots
+
+`drizzle-kit generate` writes a full copy of the schema per migration, compares only with the
+newest and never removes the rest. After the updates and before the commit, in the checkout or
+worktree you are working in:
+
+1. `node <skill>/scripts/drizzle-snapshots.mjs <repo>` (read-only) prints one line per
+   migrations folder. `clean` or `no snapshots`: nothing to do. `OTHER LAYOUT` or `NEWEST
+   MISSING`: change nothing there, put it in the report. `PILED UP`: go on, folder by folder.
+2. **Baseline:** the folder's generate command as it is, with `</dev/null` (it can ask about a
+   rename). It must say "No schema changes". If it writes a migration or asks, the schema had
+   already drifted: remove only what it wrote, leave that folder alone and report it.
+3. **Keep only the newest, from now on:** copy `scripts/drizzle-generate.mjs` into the project
+   (one copy serves several apps) and point every script that runs `drizzle-kit generate` at it:
+   `node <path to it>/drizzle-generate.mjs <migrations folder> <the options it had>`, the folder
+   relative to the package, any `env-cmd` or `--env-file` in front kept. A scaffold folder
+   (`templates/`) that new apps are copied from gets the same script line.
+   A project that already has such a wrapper keeps its own.
+4. **Clear:** run the new generate command. It removes the old snapshots, and must again say
+   "No schema changes". Then `drizzle-snapshots.mjs` says `clean`.
+5. **Fresh database:** `createdb <name>_snap_<date>` on the local Postgres, point every database
+   variable the project reads at it (`SKILL.md` section 6), run the project's local migrate command
+   (never a `:prod` one), and check that `drizzle.__drizzle_migrations` (or the table the config
+   names) has as many rows as the journal has entries. Drop that database.
+6. `git status`: besides the run's updates, only `*_snapshot.json` deleted, the script added and
+   the generate line changed. No `.sql` file and no `_journal.json` differs.
+
+Step 4, 5 or 6 fails: `git restore` the meta folder, put the generate line back by hand (a
+`git restore` of `package.json` would drop the run's updates), remove the copied script and any
+migration it wrote, and report it with the output. Never touch a production database or rewrite history.
+
+**It never causes a deploy.** It goes in the run's update commit, with a body line, and ships with
+that. No update this Sunday: commit and push it only where a push deploys nothing (`[skip actions]`
+does not stop Vercel or a Dokploy webhook), and run no `deploy.local` for it. Where a push deploys,
+leave the project as it was and report "waits for the next update".
+
+The report gets one line per project: `Snapshots: <folder> <n> → 1`, or why not.
 
 ## A dry run
 

@@ -11,6 +11,7 @@
 
 Audit: before C/H/M <n/n/n> → after <n/n/n>. IOC check: clean / HIT (stop).
 Release age: 2 days, added today / already set / not supported (<manager>). Exemptions: none / <pkg@v> (CVE-…).
+Snapshots: <folder> <n> → 1 / waits for the next update / not changed: why (leave the line out when clean).
 
 Fixed:
 - <pkg> a → b (CVE-…, severity)
@@ -50,6 +51,7 @@ Save it as `briefs/<YYYY-MM-DD>-report.md` and post the short version to the use
 | <project> | | | | |
 
 ## Fixed
+## Drizzle snapshots cleared (one line per project)
 ## Not fixed, and why
 ## Needs the user
 ## Skill changes made
