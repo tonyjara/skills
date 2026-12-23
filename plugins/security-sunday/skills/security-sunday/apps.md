@@ -29,9 +29,9 @@ GitHub Actions minute is spent.
    this, used Claude Code subagents instead.)
 5. **One agent per project, at most three at a time** (installs and builds share the Mac):
    - with a workspace: `kururu-board.mjs card --workspace <path> --title "Weekly apps <date>:
-     <project>" --body-file <body> --run --launcher claude:claude-opus-5-5`;
+     <project>" --body-file <body> --run --launcher claude:claude-opus-5-6`;
    - without one: `kururu-board.mjs agent --workspace Configs --cwd <path> --prompt-file
-     <body> --launcher claude:claude-opus-5-5 --name "Weekly apps <date>: <project>"`. Its
+     <body> --launcher claude:claude-opus-5-6 --name "Weekly apps <date>: <project>"`. Its
      cards (majors, blocked updates) go on the Configs board, the project's name in the title.
 
    The body: *"Run the security-sunday skill for <project> (SKILL.md, "Updating one
