@@ -1,0 +1,25 @@
+# Security Sunday 2026-12-27: curated npm IOCs for incidents published 2026-12-20 .. 2026-12-27.
+# The full GitHub malware feed since 2026-12-20 is in ~/.cache/security-sunday/2026-12-27-gh-malware.txt
+# (scripts/ioc-fetch.sh; 239 malware advisories, 303 lines, no extra GHSA ids needed). Use both lists,
+# plus 2026-12-20, 2026-12-13, 2026-12-06 and 2026-10-25.
+# No new npm worm and no hijacked popular npm package was reported in this window (Socket, Aikido,
+# StepSecurity, Wiz). This week's compromises were on PyPI (pymilvus 3.0.6, adalflow 1.1.5-1.1.13,
+# pyxcp 0.31.1-0.31.2) and in CI (Open Mercato 12-26, Adoptium 12-24).
+
+# Preview builds published from an attacker's pull request through the project's own preview CI,
+# after a maintainer account was taken over (CI secrets incl. npm tokens printed to public logs).
+# Source: StepSecurity, "Open Mercato CI Incident" (2026-12-27); versions confirmed on the npm registry.
+cezar-cli@0.22.0-pr3162.8764
+cezar-run@0.22.0-pr3162.8764
+@open-mercato/cezar@0.22.0-pr3162.8764
+
+# Windows RAT dropper hidden in an SVG (CryRaster), account lofy0001, 2026-12-18.
+# Source: SafeDep via GBHackers (2026-12-21); also in the GitHub malware feed.
+raster-svg
+raster-decode
+raster-run
+
+# Real formatter's Intel-Mac platform binary, flagged as malware 2026-12-21 and unpublished; the
+# classification is disputed by the maintainer (no post-mortem). A hit here is worth a look, not a panic.
+# Source: GHSA-fxr8-mv7q-6p94, OSSF MAL-2026-22173
+@dprint/darwin-x64@0.67.1

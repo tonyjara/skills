@@ -71,7 +71,8 @@ first change, so a refusal leaves nothing half done.
    card, since the host's monitor and restore check read those folders; take the newest release
    before it instead. Also read the Dokploy issues opened since the release for backup
    regressions: v0.31.9–v0.31.11 crash the whole Dokploy process on a failed scheduled backup
-   (#6304, 2026-12), so the VPS stayed on v0.31.8. `docker service update --detach=false --image dokploy/dokploy:vX dokploy`,
+   (#6304, 2026-12, fixed in v0.31.13, which the VPS took on 2026-12-27; v0.32.0 renames backup
+   files again, #6397, and gives API keys permissions, so it waits for a card). `docker service update --detach=false --image dokploy/dokploy:vX dokploy`,
    not the API's `settings.updateServer`, which takes the `latest` tag; then
    `dokploy.yml` still has `tailnet-only`), then Traefik, a minor included (section 4's dry
    run and diff), then infrastructure images (PgBouncer by its test-first recipe; Postgres
@@ -95,6 +96,9 @@ The Deck has its own page; the rest follows "Arch hosts" in `hosts.md`.
    --failed`, the Arch news since the last report (`curl -s https://archlinux.org/feeds/news/`),
    and every Node on the host (`~/.local/share/mise/shims/node -v`, `/usr/bin/node -v`) against the
    brief: Arch can lag a Node security release by days (26.15.1, 2026-12), and a mise copy is a card.
+   Omarchy hosts pull from Omarchy's own stable mirror (`grep Server /etc/pacman.d/mirrorlist`),
+   which lags Arch itself: compare with `archlinux.org/packages/search/json/?name=<pkg>` before
+   calling a fix missing (Arch had nodejs 26.15.1 on 12-17, the mirror not on 12-27).
 2. `sudo -n -l | grep -qF 'OMARCHY_UPDATE_PACMAN\=1 /usr/bin/pacman -Syu'` succeeds only when the owner
    installed the passwordless rule (`hosts.md`, "The pacman rule"). Without it: "needs a sudo window", the
    pending count and the kernel in the report, nothing applied. Never use a sudo password. The
@@ -113,7 +117,8 @@ The Deck has its own page; the rest follows "Arch hosts" in `hosts.md`.
    `0000`; the limine editor check reads a root-only file, so it waits for the owner's window).
    Dokploy from v0.31.5 no longer restarts Traefik at boot: a reboot card's checks include
    "Traefik answers". A new kernel, systemd, glibc or Docker → reboot card with the page's
-   reboot checks in its body.
+   reboot checks in its body. An `omarchy` package bump brings migrations the rule cannot run:
+   `omarchy-migrate --pending | wc -l` goes in that card (27 with Omarchy 4.6.3).
 5. User-level tools: Claude Code is the `claude-code` pacman package on the Omarchy hosts since
    2026-12 (`pacman -Qo /usr/bin/claude`), so the upgrade above moves it; elsewhere `claude update`.
    A kururu child is updated
@@ -145,7 +150,10 @@ Over ssh, with the `ha` CLI. Its automations and config are never touched.
    against the integrations in use (`/api/config` components, token in the vault), named in the
    report; then `ha core update --backup`, then `ha core check` and `ha core info` until it runs
    (a minute or two of restart), and no config entry left unloaded
-   (`/api/config/config_entries/entry`).
+   (`/api/config/config_entries/entry`). When the vault does not allow the token in the run's
+   workspace (2026-12-27), read the same over ssh: the domains in
+   `/config/.storage/core.config_entries` (jq `.data.entries[].domain`), and after the update
+   `ha core logs` for "Setup failed" / "Error setting up" and the UI answering on the tailnet.
 3. Apps with an update: `ha apps update <slug> --backup` (it takes only the newest release: when that
    one is younger than 48 hours the app waits, even if an older update would qualify), the ones that carry this ssh path
    (Tailscale, Terminal & SSH) last; reconnect for up to five minutes after each.
@@ -179,7 +187,9 @@ the exact steps and checks from the host's page, the expected downtime.
 ## Skill changes
 ```
 
-Inventory versions go into the inventory file. Fixes to these files: edit, bump the plugin
+Inventory versions go into the inventory file, with the Edit tool and no `#` comments (kururu
+refuses them): a note goes in a quoted value, and a value holding `: ` must be quoted; check that
+it still parses (`cat <file> | ruby -ryaml -e 'YAML.load(STDIN.read)'`). Fixes to these files: edit, bump the plugin
 version, commit only those files, push, `git pull --ff-only`. The repository is public and its
 push hook refuses our project, host and people's names: write them generically (the private
 names live in the inventory), and reword when it refuses. The final message is a few

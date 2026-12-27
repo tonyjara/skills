@@ -18,6 +18,10 @@ Node on this Mac comes from pnpm's global store (`pnpm add -g node@<v>`, linked 
 `~/Library/pnpm/bin/node`), not Homebrew, nvm or fnm. Postgres.app ships its own Postgres,
 OrbStack runs Docker, Flutter comes from fvm (`~/fvm`).
 
+Read an app's version from its `Contents/Info` plist (`defaults read /Applications/<App>.app/Contents/Info
+CFBundleShortVersionString`), never by running its binary with `--version`: on 2026-12-27
+`OrbStack --version` started OrbStack and its engine, which then had to be stopped (`orbctl stop`).
+
 ## 2. Update
 
 - **Homebrew**: `brew update`, then `brew outdated --json=v2`: upgrade the formulae by name,
