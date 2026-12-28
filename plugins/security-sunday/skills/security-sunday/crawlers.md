@@ -86,10 +86,6 @@ zone:
   `clientRequestQuery`. The analytics budget runs out after about ten queries ("Rate limiter
   budget depleted"): wait five minutes, and query only zones with a proxied host.
 
-subignite.com is in another Cloudflare account (nameservers `karsyn`/`ridge`) that this
-connection cannot read. Its records answer straight from Vercel (`server: Vercel`). If it ever
-answers `server: cloudflare`, ask the user for access to that account.
-
 ## 2. Hosts that are not behind Cloudflare
 
 - **Vercel:** for each project, `vercel -Q <config> --scope <team> api
